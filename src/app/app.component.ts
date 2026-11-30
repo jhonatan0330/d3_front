@@ -2,19 +2,19 @@ import { Component, OnInit, HostListener, ChangeDetectionStrategy, inject } from
 import { Title } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
-import { LoginService } from './authentication/login.service';
 import { AssistantButtonComponent } from './assistant/components/assistant-button/assistant-button.component';
 import { AssistantPanelComponent } from './assistant/components/assistant-panel/assistant-panel.component';
 import { AssistantService } from './assistant/business/assistant.service';
 import { LayoutService } from './layout/layout.service';
 import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
+import { AppUpdateBannerComponent } from './shared/components/app-update-banner/app-update-banner.component';
 
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterOutlet, AssistantButtonComponent, AssistantPanelComponent, OfflineBannerComponent]
+    imports: [RouterOutlet, AssistantButtonComponent, AssistantPanelComponent, OfflineBannerComponent, AppUpdateBannerComponent]
 })
 export class AppComponent implements OnInit {
   title = inject(Title);
@@ -35,14 +35,6 @@ export class AppComponent implements OnInit {
         this.title.setTitle(this.layoutService.company().nombre);
       }
     });
-  }
-
-  @HostListener("window:beforeunload", ["$event"]) unloadHandler(event: Event) {
-    const result = confirm("Quieres refrescar la pagina.");
-    if (result) {
-      return true;
-    }
-    return false; // stay on same page
   }
 
   @HostListener('document:keydown', ['$event'])

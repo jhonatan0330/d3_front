@@ -1,0 +1,22 @@
+@if (applicationUpdate.updateAvailable() || applicationUpdate.recoveryRequired()) {
+  <section class="fixed inset-x-0 bottom-0 z-[1001] px-3 pb-3 sm:px-6 sm:pb-4" role="status" aria-live="polite">
+    <div class="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-blue-200 bg-white/95 p-4 shadow-xl backdrop-blur dark:border-blue-800 dark:bg-gray-900/95 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5">
+      <div>
+        @if (applicationUpdate.recoveryRequired()) {
+          <p class="font-semibold text-gray-900 dark:text-gray-100">Es necesario recargar la aplicación</p>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">No pudimos recuperar todos los archivos de esta versión.</p>
+        } @else {
+          <p class="font-semibold text-gray-900 dark:text-gray-100">Hay una actualización disponible</p>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Recarga cuando estés listo para usar la versión más reciente.</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="btn-flat-primary shrink-0 self-end sm:self-auto"
+        [disabled]="applicationUpdate.reloading()"
+        (click)="applicationUpdate.reload()">
+        {{ applicationUpdate.reloading() ? 'Recargando…' : 'Actualizar ahora' }}
+      </button>
+    </div>
+  </section>
+}

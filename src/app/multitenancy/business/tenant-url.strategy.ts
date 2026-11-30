@@ -164,16 +164,23 @@ export function stripTenantPrefix(url: string, tenants: TenantSlugSource[], curr
  * Consulta {@code GET /multi-tenancy/resolve?path=...} para saber si el path del
  * navegador comienza con un prefijo de tenant y cuál es el límite del prefijo.
  */
-export function resolveTenantFromUrl(baseUrl: string, path: string): Promise<TenantResolveResult | null> {
+export function resolveTenantFromUrl(baseUrl: string, path: string, signal?: AbortSignal): Promise<TenantResolveResult | null> {
     const base = (baseUrl || window.location.origin).replace(/\/+$/, '');
     const url = `${base}/multi-tenancy/resolve?path=${encodeURIComponent(path)}`;
-    return fetch(url)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-            if (data && typeof data.tenantId === 'string' && data.tenantId) {
-                return { tenantId: data.tenantId, rest: data.rest ?? '' } as TenantResolveResult;
-            }
+    return fetch(url, { signal }).then(async response => {
+        if (!response.ok) {
+            throw new Error(`No se pudo resolver el tenant (HTTP ${response.status}).`);
+        }
+
+        const data: unknown = await response.json();
+        if (!data || typeof data !== 'object' || !('tenantId' in data)
+            || typeof data.tenantId !== 'string' || !data.tenantId) {
             return null;
-        })
-        .catch(() => null);
+        }
+
+        return {
+            tenantId: data.tenantId,
+            rest: 'rest' in data && typeof data.rest === 'string' ? data.rest : ''
+        };
+    });
 }

@@ -24,19 +24,10 @@
       "resources": {
         "files": [
           "/assets/**"
+        ],
+        "exclude": [
+          "/assets/conf.xml"
         ]
-      }
-    }
-  ],
-  "dataGroups": [
-    {
-      "name": "api-freshness",
-      "urls": ["/api/**"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "timeout": "10s",
-        "maxSize": 100,
-        "maxAge": "1h"
       }
     }
   ]
