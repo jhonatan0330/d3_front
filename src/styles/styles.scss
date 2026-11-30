@@ -98,3 +98,55 @@ app-user-selector,
 app-process-selector {
     display: block;
 }
+
+@media (max-width: 599px) {
+    .configuration-shell {
+        min-width: 0;
+    }
+
+    .configuration-shell .list-page {
+        gap: 0.75rem !important;
+        padding: 0.75rem !important;
+    }
+
+    .configuration-shell .list-title {
+        font-size: 1.25rem !important;
+        line-height: 1.75rem !important;
+    }
+
+    .configuration-shell .list-toolbar {
+        padding: 0.75rem !important;
+    }
+
+    .configuration-shell .list-filters {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 0.75rem !important;
+    }
+
+    .configuration-shell .list-footer {
+        flex-wrap: wrap;
+        gap: 0.5rem !important;
+    }
+
+    .mat-mdc-dialog-panel {
+        width: calc(100vw - 1rem) !important;
+        max-width: calc(100vw - 1rem) !important;
+    }
+
+    .mat-mdc-dialog-container .mdc-dialog__content {
+        padding: 0 0.75rem !important;
+        margin: 0 -0.75rem !important;
+    }
+
+    .mat-mdc-dialog-container .grid.grid-cols-2 {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .mat-mdc-dialog-container .p-6 {
+        padding: 1rem !important;
+    }
+
+    .mat-mdc-dialog-container .flex.justify-end {
+        flex-wrap: wrap;
+    }
+}

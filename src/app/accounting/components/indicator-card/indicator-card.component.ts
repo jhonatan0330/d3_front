@@ -156,11 +156,11 @@ export class IndicatorCardComponent {
         flex: 1,
       }];
     }
-    return metrics.map((metric, index) => ({
+    return metrics.map((metric) => ({
       metric,
       name: metric.nombre,
       color: metric.color,
-      flex: index === metrics.length - 1 ? 2 : 1,
+      flex: 1,
     }));
   }
 

@@ -7,6 +7,7 @@ export interface TenantResolveResult {
 export interface TenantSlugSource {
     key: string;
     name: string;
+    codigo?: string;
     defecto?: boolean;
 }
 
@@ -47,10 +48,8 @@ export function prefixForTenantId(tenantId: string | null | undefined): string {
 }
 
 /**
- * Prefijo URL para un tenant: el key composite (multi-nivel, ej: "a/b" →
- * "/a/b"), salvo el por defecto que no lleva prefijo. Solo para tenants de un
- * nivel sin "/" en el key se usa el slug del nombre como presentación, con el
- * key como respaldo.
+ * Prefijo URL para un tenant: conserva el key composite en tenants
+ * multi-nivel y usa el código en los de un nivel, con el key como respaldo.
  */
 export function prefixForTenant(tenant: TenantSlugSource | null | undefined): string {
     if (!tenant || isDefaultTenant(tenant)) {
@@ -59,7 +58,7 @@ export function prefixForTenant(tenant: TenantSlugSource | null | undefined): st
     if (tenant.key && tenant.key.includes('/')) {
         return prefixForTenantId(tenant.key);
     }
-    return slugifyTenantName(tenant!.name) || tenant!.key;
+    return prefixForTenantId(tenant.codigo || tenant.key || slugifyTenantName(tenant.name));
 }
 
 /**
@@ -91,6 +90,20 @@ export function resolveTenantSlug(tenants: TenantSlugSource[], path: string): Te
                 prefix: '/' + segments.slice(0, keySegments.length).join('/')
             };
         }
+    }
+    const codeMatch = candidates.find(tenant =>
+        !!tenant.codigo
+        && tenant.codigo.split('/').filter(Boolean).every((segment, index, segments) =>
+            segments.length <= lower.length && segment.toLowerCase() === lower[index]
+        )
+    );
+    if (codeMatch?.codigo) {
+        const codeSegments = codeMatch.codigo.split('/').filter(Boolean);
+        return {
+            tenantId: codeMatch.key,
+            rest: '/' + segments.slice(codeSegments.length).join('/'),
+            prefix: '/' + segments.slice(0, codeSegments.length).join('/')
+        };
     }
     const slug = lower[0];
     if (!slug) {
@@ -135,7 +148,10 @@ export function stripTenantPrefix(url: string, tenants: TenantSlugSource[], curr
     }
     const first = segments[0].toLowerCase();
     const isSlug = !!first && tenants.some(tenant =>
-        !isDefaultTenant(tenant) && slugifyTenantName(tenant.name) === first
+        !isDefaultTenant(tenant) && (
+            slugifyTenantName(tenant.name) === first
+            || (tenant.codigo || '').toLowerCase() === first
+        )
     );
     const prefixSegment = (currentPrefix || '').split('/').filter(Boolean)[0]?.toLowerCase();
     if (isSlug || (prefixSegment && first === prefixSegment)) {

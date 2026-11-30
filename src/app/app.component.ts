@@ -7,13 +7,14 @@ import { AssistantButtonComponent } from './assistant/components/assistant-butto
 import { AssistantPanelComponent } from './assistant/components/assistant-panel/assistant-panel.component';
 import { AssistantService } from './assistant/business/assistant.service';
 import { LayoutService } from './layout/layout.service';
+import { OfflineBannerComponent } from './shared/components/offline-banner/offline-banner.component';
 
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
     styleUrls: ['./app.component.scss'],
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [RouterOutlet, AssistantButtonComponent, AssistantPanelComponent]
+    imports: [RouterOutlet, AssistantButtonComponent, AssistantPanelComponent, OfflineBannerComponent]
 })
 export class AppComponent implements OnInit {
   title = inject(Title);

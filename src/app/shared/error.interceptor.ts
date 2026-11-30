@@ -1,17 +1,38 @@
 import { inject } from '@angular/core';
 import {
+  HttpErrorResponse,
+  HttpEvent,
   HttpInterceptorFn,
+  HttpResponse,
 } from '@angular/common/http';
-import { catchError, throwError } from 'rxjs';
+import { catchError, Observable, throwError } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { NetworkConnectivityService } from 'app/shared/network-connectivity.service';
 import { LoginService } from '../authentication/login.service';
+
+const SAFE_RETRY_METHODS = new Set(['GET', 'HEAD']);
 
 export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const jwtAuth = inject(LoginService);
   const notificationCenter = inject(NotificationCenterService);
+  const networkConnectivity = inject(NetworkConnectivityService);
 
-  return next(req).pipe(
-    catchError((error) => {
+  const execute = (): Observable<HttpEvent<unknown>> => next(req).pipe(
+    tap((event) => {
+      if (event instanceof HttpResponse) {
+        networkConnectivity.markNetworkAvailable();
+      }
+    }),
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 0) {
+        networkConnectivity.markNetworkIssue();
+
+        if (SAFE_RETRY_METHODS.has(req.method.toUpperCase())) {
+          return networkConnectivity.waitForRetry(execute);
+        }
+      }
+
       let errorMessage = '';
       if (error.status === 401) {
         jwtAuth.signout();
@@ -47,4 +68,6 @@ export const httpErrorInterceptor: HttpInterceptorFn = (req, next) => {
       return throwError(() => errorMessage);
     })
   );
+
+  return execute();
 };

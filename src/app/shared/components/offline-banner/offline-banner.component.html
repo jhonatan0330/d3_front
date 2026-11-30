@@ -1,0 +1,39 @@
+@if (connectivity.shouldShowBanner()) {
+  <section class="fixed inset-x-0 top-0 z-[1000] px-3 pt-3 sm:px-6 sm:pt-4" role="status" aria-live="polite">
+    <div class="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border border-amber-200 bg-white/95 p-4 shadow-xl backdrop-blur dark:border-amber-800 dark:bg-gray-900/95 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5">
+      <div class="flex items-start gap-3">
+        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
+          <mat-icon svgIcon="heroicons_outline:exclamation-triangle" aria-hidden="true"></mat-icon>
+        </span>
+        <div class="min-w-0">
+          @if (!connectivity.isBrowserOnline()) {
+            <p class="font-semibold text-gray-900 dark:text-gray-100">Sin conexión a internet</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Revisa tu conexión. Las consultas pendientes estarán disponibles para reintentar cuando vuelvas a estar en línea. Por seguridad, revisa si tus cambios se guardaron antes de volver a enviarlos.</p>
+          } @else if (connectivity.pendingRetryCount() > 0) {
+            <p class="font-semibold text-gray-900 dark:text-gray-100">No pudimos conectar con el servidor</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+              Hay {{ connectivity.pendingRetryCount() }} consulta{{ connectivity.pendingRetryCount() === 1 ? '' : 's' }} esperando. Reintentar no repetirá operaciones de escritura.
+            </p>
+          } @else if (connectivity.isRetrying()) {
+            <p class="font-semibold text-gray-900 dark:text-gray-100">Comprobando la conexión</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Estamos reenviando tus consultas. Si no se logra conectar, podrás intentarlo de nuevo.</p>
+          } @else {
+            <p class="font-semibold text-gray-900 dark:text-gray-100">Conexión interrumpida</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">No pudimos contactar al servidor. Revisa el resultado antes de volver a enviar cualquier cambio.</p>
+          }
+        </div>
+      </div>
+
+      @if (connectivity.pendingRetryCount() > 0) {
+        <button
+          type="button"
+          class="btn-flat-primary shrink-0 self-end sm:self-auto"
+          [disabled]="!connectivity.isBrowserOnline()"
+          (click)="retryPendingRequests()">
+          <mat-icon class="icon-size-5" svgIcon="heroicons_outline:arrow-path" aria-hidden="true"></mat-icon>
+          Reintentar {{ connectivity.pendingRetryCount() }}
+        </button>
+      }
+    </div>
+  </section>
+}
