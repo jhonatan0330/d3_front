@@ -88,10 +88,21 @@ async function loadTenantsFrom(localStore: LocalStoreService, url: string): Prom
         const response = await fetch(url);
         if (response.ok) {
             const list = await response.json();
-            const tenants = (Array.isArray(list) ? list : []).map(tenant => ({
-                ...tenant, token: tenant?.key ? tenantsLocal?.find(localTenant => localTenant?.key === tenant.key)?.token ?? null
-                    : null
-            }));
+            const tenantsByKey = new Map<string, TenantRuntime>(
+                tenantsLocal
+                    .filter(tenant => !!tenant?.key)
+                    .map(tenant => [tenant.key, { ...tenant }])
+            );
+            for (const tenant of Array.isArray(list) ? list : []) {
+                if (!tenant?.key) {
+                    continue;
+                }
+                tenantsByKey.set(tenant.key, {
+                    ...tenant,
+                    token: tenantsLocal.find(localTenant => localTenant?.key === tenant.key)?.token ?? null
+                });
+            }
+            const tenants = [...tenantsByKey.values()];
             TenantRuntime.setTenants(tenants);
             localStore.setTenants(tenants);
             return true;
