@@ -3,18 +3,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { IndicatorDTO } from 'app/accounting/domain/IndicatorDTO';
-import { ResultMapDTO } from 'app/accounting/domain/ResultMapDTO';
+import { AccountRecordDTO } from 'app/accounting/domain/AccountRecordDTO';
+import { TimeFrame } from 'app/accounting/domain/TimeFrame';
 import { IndicadoresService } from 'app/accounting/business/indicadores.service';
 import { ImageFormatPipe } from 'app/shared/local-image';
+import { PeriodFilterComponent } from 'app/accounting/components/period-filter/period-filter.component';
 
 interface IndicatorTableData {
   indicador: IndicatorDTO;
+  period?: TimeFrame;
+  periodLabel?: string;
 }
 
 @Component({
@@ -22,7 +27,7 @@ interface IndicatorTableData {
   templateUrl: './indicator-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [DecimalPipe, ImageFormatPipe],
+  imports: [DecimalPipe, ImageFormatPipe, PeriodFilterComponent],
 })
 export class IndicatorTableComponent {
   private dialogRef = inject<MatDialogRef<IndicatorTableComponent>>(MatDialogRef);
@@ -31,21 +36,44 @@ export class IndicatorTableComponent {
   data = inject<IndicatorTableData>(MAT_DIALOG_DATA);
 
   protected indicador = this.data.indicador;
-  protected tabla = signal<ResultMapDTO[]>([]);
+  protected selectedPeriod = signal<TimeFrame>(this.data.period ?? this.createDefaultPeriod());
+  protected periodLabel = signal<string>(this.data.periodLabel ?? this.resolvePeriodLabel(this.selectedPeriod()));
+  protected tabla = signal<AccountRecordDTO[]>([]);
+  protected rowsWithAccumulatedValue = computed(() => {
+    let accumulatedValue = 0;
+    return this.tabla().map((record) => {
+      accumulatedValue += record.value ?? 0;
+      return { record, accumulatedValue };
+    });
+  });
   protected loading = signal(false);
 
   constructor() {
+    this.loadTabla();
+  }
+
+  protected loadTabla(): void {
     this.loading.set(true);
+    const periodo = this.resolvePeriodApiValue(this.selectedPeriod());
     this.indicadoresService
-      .getTablaIndicador(this.indicador.llaveTabla)
+      .getTablaIndicador(this.indicador.llaveTabla, periodo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (tabla) => {
-          this.tabla.set(tabla);
+          this.tabla.set(tabla ?? []);
           this.loading.set(false);
         },
-        error: () => this.loading.set(false),
+        error: () => {
+          this.tabla.set([]);
+          this.loading.set(false);
+        },
       });
+  }
+
+  protected onPeriodChange(period: TimeFrame): void {
+    this.selectedPeriod.set(period);
+    this.periodLabel.set(this.resolvePeriodLabel(period));
+    this.loadTabla();
   }
 
   protected close(): void {
@@ -54,5 +82,57 @@ export class IndicatorTableComponent {
 
   protected onImageError(event: Event): void {
     (event.target as HTMLImageElement).src = 'assets/icons/icon-192x192.png';
+  }
+
+  protected formatFactDate(value: string | Date | null | undefined): string {
+    if (!value) return '';
+    if (value instanceof Date) {
+      return new Intl.DateTimeFormat('es-ES', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit',
+      }).format(value);
+    }
+    const raw = String(value);
+    const normalized = raw.includes('@') ? raw.replace('@', 'T') : raw;
+    const date = new Date(normalized);
+    if (!Number.isNaN(date.getTime())) {
+      return new Intl.DateTimeFormat('es-ES', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit',
+      }).format(date);
+    }
+    return raw.replace('@', ' ');
+  }
+
+  private createDefaultPeriod(): TimeFrame {
+    const now = new Date();
+    const period = new TimeFrame();
+    period.level = 3;
+    period.year = now.getFullYear();
+    period.month = now.getMonth() + 1;
+    period.day = now.getDate();
+    period.startDate = new Date(period.year, period.month - 1, period.day);
+    period.endDate = new Date(period.year, period.month - 1, period.day);
+    return period;
+  }
+
+  private resolvePeriodApiValue(period: TimeFrame): string {
+    if (period.level === 0) return '0';
+    const year = period.year || period.startDate?.getFullYear() || new Date().getFullYear();
+    const month = period.month || (period.startDate?.getMonth() ?? 0) + 1 || 1;
+    const day = period.day || period.startDate?.getDate() || 1;
+    if (period.level === 1) return `${year}`;
+    if (period.level === 2) return `${year}-${String(month).padStart(2, '0')}`;
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
+  private resolvePeriodLabel(period: TimeFrame): string {
+    if (period.level === 0) return 'Todo';
+    const year = period.year || period.startDate?.getFullYear() || new Date().getFullYear();
+    const month = period.month || (period.startDate?.getMonth() ?? 0) + 1 || 1;
+    const day = period.day || period.startDate?.getDate() || 1;
+    if (period.level === 1) return `${year}`;
+    if (period.level === 2) return `${year}-${String(month).padStart(2, '0')}`;
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
 }

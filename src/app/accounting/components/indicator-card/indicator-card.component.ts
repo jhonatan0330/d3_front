@@ -22,11 +22,13 @@ import { IndicatorTableComponent } from 'app/accounting/components/indicator-tab
 import { ImageFormatPipe } from 'app/shared/local-image';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
 import { DropdownItemComponent } from 'app/shared/components/dropdown/dropdown-item/dropdown-item.component';
-import { map } from 'rxjs/operators';
+import { PeriodFilterComponent } from 'app/accounting/components/period-filter/period-filter.component';
+import { TimeFrame } from 'app/accounting/domain/TimeFrame';
+import { ResultMapRangeComponent } from 'app/accounting/components/result-map-range/result-map-range.component';
 
 @Component({
   selector: 'indicator-card',
-  imports: [ImageFormatPipe, DropdownComponent, DropdownItemComponent],
+  imports: [ImageFormatPipe, DropdownComponent, DropdownItemComponent, PeriodFilterComponent],
   templateUrl: './indicator-card.component.html',
 })
 export class IndicatorCardComponent {
@@ -42,12 +44,11 @@ export class IndicatorCardComponent {
   protected error = signal(false);
   protected hoveredRange = signal<IndicatorTargetDTO | null>(null);
   protected lastUpdated = signal<string>('');
+  protected selectedPeriod = signal<TimeFrame>(this.createDefaultPeriod());
 
   protected readonly activeMetric = computed(() => this.resolveMetric());
   protected readonly activeMetricColor = computed(() => this.activeMetric()?.color ?? '#64748b');
-  protected readonly dateLabel = computed(
-    () => this.resultado()?.timeFrameName || this.indicador().datos?.[0]?.timeFrameName || 'Sin período'
-  );
+  protected readonly dateLabel = computed(() => this.resolvePeriodLabel(this.selectedPeriod()));
   protected readonly valueSuffix = computed(() => this.resolveValueSuffix());
   protected readonly templateActions = computed<DocumentoPlantillaDTO[]>(() => {
     const propertyValues = PlantillaHelper.buscarValorMultiple(
@@ -69,6 +70,7 @@ export class IndicatorCardComponent {
 
   ngOnInit(): void {
     this.resultado.set(this.indicador().datos?.[0]);
+    this.selectedPeriod.set(this.resolveInitialPeriod());
     this.loadResultado();
   }
 
@@ -219,8 +221,9 @@ export class IndicatorCardComponent {
   protected loadResultado(): void {
     this.loading.set(true);
     this.error.set(false);
+    const periodo = this.resolvePeriodApiValue(this.selectedPeriod());
     this.indicadoresService
-      .getResultadoIndicador(this.indicador().llaveTabla, '2026-11-25')
+      .getResultadoIndicador(this.indicador().llaveTabla, periodo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (resultado) => {
@@ -237,6 +240,11 @@ export class IndicatorCardComponent {
   }
 
   protected refreshData(): void {
+    this.loadResultado();
+  }
+
+  protected onPeriodChange(period: TimeFrame): void {
+    this.selectedPeriod.set(period);
     this.loadResultado();
   }
 
@@ -258,7 +266,26 @@ export class IndicatorCardComponent {
       maxWidth: '98vw',
       maxHeight: '100vh',
       disableClose: false,
-      data: { indicador: this.indicador() },
+      data: {
+        indicador: this.indicador(),
+        period: this.selectedPeriod(),
+        periodLabel: this.dateLabel(),
+      },
+    });
+  }
+
+  protected openResultMapRange(): void {
+    const result = this.resultado();
+    if (!this.indicador().llaveTabla) return;
+
+    this.dialog.open(ResultMapRangeComponent, {
+      maxWidth: '98vw',
+      maxHeight: '100vh',
+      data: {
+        accountId: this.indicador().llaveTabla,
+        accountName: this.indicador().nombre,
+        level: this.selectedPeriod().level,
+      },
     });
   }
 
@@ -283,5 +310,107 @@ export class IndicatorCardComponent {
 
   protected onImageError(event: Event): void {
     (event.target as HTMLImageElement).src = 'assets/icons/icon-192x192.png';
+  }
+
+  private resolveInitialPeriod(): TimeFrame {
+    const raw = PlantillaHelper.buscarValor(this.indicador().propiedades ?? [], 'INDICADOR_TIME');
+    const value = this.parseIndicatorTime(raw);
+    return this.createPeriodFromLevel(value ?? 3);
+  }
+
+  private parseIndicatorTime(raw: string): 0 | 1 | 2 | 3 | null {
+    if (raw === null || raw === undefined || raw === '') {
+      return null;
+    }
+    let value: unknown = raw;
+    if (typeof raw === 'string') {
+      try {
+        value = JSON.parse(raw);
+      } catch {
+        value = raw;
+      }
+    }
+    if (Array.isArray(value)) {
+      value = value[0];
+    }
+    const parsed = Number(value);
+    if (parsed === 0 || parsed === 1 || parsed === 2 || parsed === 3) {
+      return parsed;
+    }
+    return null;
+  }
+
+  private createPeriodFromLevel(level: 0 | 1 | 2 | 3, baseDate = new Date()): TimeFrame {
+    const year = baseDate.getFullYear();
+    const month = baseDate.getMonth() + 1;
+    const day = baseDate.getDate();
+    const period = new TimeFrame();
+    period.level = level;
+    period.year = year;
+    period.month = month;
+    period.day = day;
+    period.hour = 0;
+    period.minute = 0;
+
+    if (level === 0) {
+      period.startDate = baseDate;
+      period.endDate = baseDate;
+      return period;
+    }
+
+    if (level === 1) {
+      period.startDate = new Date(year, 0, 1);
+      period.endDate = new Date(year, 11, 31);
+      period.month = 1;
+      period.day = 1;
+      return period;
+    }
+
+    if (level === 2) {
+      period.startDate = new Date(year, month - 1, 1);
+      period.endDate = new Date(year, month, 0);
+      period.day = 1;
+      return period;
+    }
+
+    period.startDate = new Date(year, month - 1, day);
+    period.endDate = new Date(year, month - 1, day);
+    return period;
+  }
+
+  private createDefaultPeriod(): TimeFrame {
+    return this.createPeriodFromLevel(3);
+  }
+
+  private resolvePeriodApiValue(period: TimeFrame): string {
+    if (period.level === 0) {
+      return '0';
+    }
+    const year = period.year || period.startDate?.getFullYear() || new Date().getFullYear();
+    const month = period.month || (period.startDate?.getMonth() ?? 0) + 1 || 1;
+    const day = period.day || period.startDate?.getDate() || 1;
+    if (period.level === 1) {
+      return `${year}`;
+    }
+    if (period.level === 2) {
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  }
+
+  private resolvePeriodLabel(period: TimeFrame): string {
+    if (period.level === 0) {
+      return 'Todo';
+    }
+    const year = period.year || period.startDate?.getFullYear() || new Date().getFullYear();
+    const month = period.month || (period.startDate?.getMonth() ?? 0) + 1 || 1;
+    const day = period.day || period.startDate?.getDate() || 1;
+    if (period.level === 1) {
+      return `${year}`;
+    }
+    if (period.level === 2) {
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   }
 }

@@ -1,0 +1,149 @@
+<div class="flex w-[min(94vw,64rem)] flex-col gap-4 p-5 sm:p-6">
+  <header class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h2 class="truncate text-lg font-semibold text-neutral-900 dark:text-white">
+        {{ data.accountName || 'Cuenta' }}
+      </h2>
+      <p class="text-xs text-neutral-500 dark:text-neutral-400">
+        Resultados por periodo · Nivel {{ levelLabel }}
+      </p>
+    </div>
+    <button
+      type="button"
+      class="rounded-lg border border-neutral-200 bg-white p-2 text-neutral-500 shadow-sm transition-colors hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400"
+      aria-label="Cerrar"
+      (click)="close()"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  </header>
+
+  @if (level !== 0) {
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Desde</span>
+        <period-filter
+          [period]="startPeriod()"
+          [hideTrigger]="true"
+          [lockLevel]="true"
+          (periodChange)="onStartPeriodChange($event)"
+        >
+          <button
+            trigger
+            type="button"
+            class="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+          >
+            {{ startPeriod().startDate | date:'dd/MM/yyyy' }}
+          </button>
+        </period-filter>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Hasta</span>
+        <period-filter
+          [period]="endPeriod()"
+          [hideTrigger]="true"
+          [lockLevel]="true"
+          (periodChange)="onEndPeriodChange($event)"
+        >
+          <button
+            trigger
+            type="button"
+            class="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-700 shadow-sm dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+          >
+            {{ endPeriod().endDate | date:'dd/MM/yyyy' }}
+          </button>
+        </period-filter>
+      </div>
+    </div>
+  }
+
+  @if (invalidRange()) {
+    <p class="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+      La fecha inicial no puede ser posterior a la fecha final.
+    </p>
+  }
+
+  @if (loading()) {
+    <div class="h-1 w-full overflow-hidden rounded bg-neutral-200 dark:bg-neutral-700">
+      <div class="h-full w-2/5 animate-pulse rounded bg-primary"></div>
+    </div>
+  } @else if (error()) {
+    <p class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+      No fue posible cargar los resultados del periodo.
+    </p>
+  } @else {
+    <section class="rounded-xl border border-neutral-100 p-4 dark:border-neutral-800" aria-label="Gráfico de valores por periodo">
+      <h3 class="mb-3 text-sm font-semibold text-neutral-800 dark:text-neutral-100">Valor por periodo</h3>
+      @if (chartRows().length) {
+        <div class="max-h-[32vh] space-y-3 overflow-auto pr-2">
+          @for (row of chartRows(); track row.record.key || $index) {
+            <div class="grid grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)_auto] items-center gap-3">
+              <span class="truncate text-xs text-neutral-600 dark:text-neutral-300" [title]="row.record.timeFrameName">
+                {{ row.record.timeFrameName || 'Sin periodo' }}
+              </span>
+              <div class="h-3 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
+                <div
+                  class="h-full rounded-full"
+                  [class.bg-rose-500]="row.value < 0"
+                  [class.bg-sky-600]="row.value >= 0"
+                  [style.width.%]="row.width"
+                ></div>
+              </div>
+              <span class="text-right text-xs font-semibold tabular-nums text-neutral-800 dark:text-neutral-100">
+                {{ formatNumber(row.value) }}
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="py-6 text-center text-sm text-neutral-400 dark:text-neutral-500">Sin datos para el rango.</p>
+      }
+    </section>
+
+    <section class="max-h-[34vh] overflow-auto rounded-xl border border-neutral-100 dark:border-neutral-800" aria-label="Tabla de resultados">
+      <table class="w-full text-sm">
+        <thead class="sticky top-0 bg-neutral-50 text-left text-xs uppercase tracking-wide text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+          <tr>
+            <th class="px-3 py-2 font-semibold">Periodo</th>
+            <th class="px-3 py-2 font-semibold">Cuenta</th>
+            <th class="px-3 py-2 text-right font-semibold">Cantidad</th>
+            <th class="px-3 py-2 text-right font-semibold">Saldo anterior</th>
+            <th class="px-3 py-2 text-right font-semibold">Saldo siguiente</th>
+            <th class="px-3 py-2 text-right font-semibold">Positivo</th>
+            <th class="px-3 py-2 text-right font-semibold">Negativo</th>
+            <th class="px-3 py-2 text-right font-semibold">Valor</th>
+            <th class="px-3 py-2 font-semibold">Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (record of records(); track record.key || $index) {
+            <tr class="border-t border-neutral-100 dark:border-neutral-800">
+              <td class="whitespace-nowrap px-3 py-2 text-neutral-600 dark:text-neutral-300">
+                {{ record.timeFrameName }}
+              </td>
+              <td class="px-3 py-2 text-neutral-600 dark:text-neutral-300">
+                <div>{{ record.accountCode }}</div>
+                <div class="text-xs text-neutral-400">{{ record.accountName }}</div>
+              </td>
+              <td class="px-3 py-2 text-right tabular-nums">{{ record.quantity | number }}</td>
+              <td class="px-3 py-2 text-right tabular-nums">{{ record.lastBalance | number }}</td>
+              <td class="px-3 py-2 text-right tabular-nums">{{ record.nextBalance | number }}</td>
+              <td class="px-3 py-2 text-right tabular-nums">{{ record.positive | number }}</td>
+              <td class="px-3 py-2 text-right tabular-nums">{{ record.negative | number }}</td>
+              <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ record.value | number }}</td>
+              <td class="px-3 py-2 text-neutral-600 dark:text-neutral-300">{{ record.state }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="px-3 py-5 text-center text-neutral-400 dark:text-neutral-500">Sin datos</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

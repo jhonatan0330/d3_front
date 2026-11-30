@@ -3,6 +3,7 @@ import { Observable, map } from 'rxjs';
 import { AccountingService } from 'app/accounting/accounting.api';
 import { IndicatorDTO } from 'app/accounting/domain/IndicatorDTO';
 import { ResultMapDTO } from 'app/accounting/domain/ResultMapDTO';
+import { AccountRecordDTO } from 'app/accounting/domain/AccountRecordDTO';
 
 @Injectable({ providedIn: 'root' })
 export class IndicadoresService {
@@ -27,7 +28,7 @@ export class IndicadoresService {
     );
   }
 
-  getTablaIndicador(llaveTabla: string): Observable<ResultMapDTO[]> {
-    return this.accountingService.getTablaIndicador(llaveTabla);
+  getTablaIndicador(llaveTabla: string, period: string): Observable<AccountRecordDTO[]> {
+    return this.accountingService.getTablaIndicador(llaveTabla, period);
   }
 }

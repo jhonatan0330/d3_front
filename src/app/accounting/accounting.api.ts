@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AccountDTO } from './domain/AccountDTO';
@@ -11,6 +11,7 @@ import { LocalStoreService } from 'app/shared/local-store.service';
 import { SharedIdResponse } from 'app/shared/api-types';
 import { IndicatorDTO } from './domain/IndicatorDTO';
 import { TimeFrame } from './domain/TimeFrame';
+import { AccountRecordDTO } from './domain/AccountRecordDTO';
 
 @Injectable({ providedIn: 'root' })
 export class AccountingService {
@@ -46,6 +47,22 @@ export class AccountingService {
 
   getBalance(catalogId: string): Observable<ResultMapDTO[]> {
     return this.http.get<ResultMapDTO[]>(this.ls.getUrlAccess('/accounting/plan/balance/' + catalogId));
+  }
+
+  getResultMapByRange(
+    accountId: string,
+    startDate: string,
+    endDate: string,
+    level: number,
+  ): Observable<ResultMapDTO[]> {
+    const params = new HttpParams()
+      .set('startDate', startDate)
+      .set('endDate', endDate)
+      .set('level', level);
+    return this.http.get<ResultMapDTO[]>(
+      this.ls.getUrlAccess('/accounting/plan/result-map/' + encodeURIComponent(accountId)),
+      { params },
+    );
   }
 
   getAccounts(catalogId: string, nameFilter: string | null = null): Observable<AccountDTO[]> {
@@ -96,8 +113,10 @@ export class AccountingService {
     );
   }
 
-  getTablaIndicador(key: string): Observable<ResultMapDTO[]> {
-    return this.http.get<ResultMapDTO[]>(this.ls.getUrlAccess('/accounting/indicators/' + key + '/table'));
+  getTablaIndicador(key: string, periodo: string): Observable<AccountRecordDTO[]> {
+    return this.http.get<AccountRecordDTO[]>(
+      this.ls.getUrlAccess('/accounting/indicators/' + key + '/table/' + periodo),
+    );
   }
 
 }

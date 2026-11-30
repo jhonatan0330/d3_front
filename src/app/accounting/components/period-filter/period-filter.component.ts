@@ -37,6 +37,8 @@ const LEVELS: Nivel[] = ['full', 'año', 'mes', 'dia'];
 export class PeriodFilterComponent {
   readonly period = input<TimeFrame>();
   readonly periodChange = output<TimeFrame>();
+  readonly hideTrigger = input(false);
+  readonly lockLevel = input(false);
 
   protected LEVELS = LEVELS;
   protected MONTHS = MONTHS;
@@ -105,6 +107,35 @@ export class PeriodFilterComponent {
     }
   }
 
+  protected periodLabel(): string {
+    const period = this.period();
+    if (!period) {
+      return this.formatDate(new Date());
+    }
+
+    if (period.level === 0) {
+      return 'Todo';
+    }
+
+    const startDate = period.startDate ? new Date(period.startDate) : new Date();
+    if (Number.isNaN(startDate.getTime())) {
+      return this.formatDate(new Date());
+    }
+
+    if (period.level === 1) {
+      return String(period.year || startDate.getFullYear());
+    }
+
+    if (period.level === 2) {
+      return new Intl.DateTimeFormat('es-ES', {
+        month: 'long',
+        year: 'numeric',
+      }).format(startDate);
+    }
+
+    return this.formatDate(startDate);
+  }
+
   protected onLevel(event: Event, level: Nivel, dd: DropdownComponent): void {
     event.stopPropagation();
     if (level === 'full') {
@@ -133,9 +164,10 @@ export class PeriodFilterComponent {
   protected onPickYear(event: Event, year: string, dd: DropdownComponent): void {
     event.stopPropagation();
     this.selectedYear.set(Number(year));
-    if (this.level() === 'año') {
+    if (this.activeLevel() === 'año') {
       this.step.set('nivel');
-      this.emitPeriod(new Date(`${year}-01-01`), new Date(`${year}-12-31`));
+      const selectedYear = Number(year);
+      this.emitPeriod(new Date(selectedYear, 0, 1), new Date(selectedYear, 11, 31));
       dd.close();
       return;
     }
@@ -146,13 +178,13 @@ export class PeriodFilterComponent {
     event.stopPropagation();
     this.selectedMonth.set(MONTHS.indexOf(month));
     const year = this.selectedYear();
-    if (this.level() === 'mes') {
+    if (this.activeLevel() === 'mes') {
       this.step.set('nivel');
       const monthIndex = MONTHS.indexOf(month) + 1;
       const lastDay = new Date(year, monthIndex, 0).getDate();
       this.emitPeriod(
-        new Date(`${year}-${String(monthIndex).padStart(2, '0')}-01`),
-        new Date(`${year}-${String(monthIndex).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`)
+        new Date(year, monthIndex - 1, 1),
+        new Date(year, monthIndex - 1, lastDay)
       );
       dd.close();
       return;
@@ -164,9 +196,9 @@ export class PeriodFilterComponent {
     event.stopPropagation();
     const year = this.selectedYear();
     const month = this.selectedMonth() + 1;
-    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     this.step.set('nivel');
-    this.emitPeriod(new Date(date), new Date(date));
+    const date = new Date(year, month - 1, day);
+    this.emitPeriod(date, date);
     dd.close();
   }
 
@@ -203,6 +235,18 @@ export class PeriodFilterComponent {
     }
   });
 
+  protected visibleStep(): Step {
+    return this.lockLevel() && this.step() === 'nivel' ? 'year' : this.step();
+  }
+
+  protected showBackButton(): boolean {
+    return !(this.lockLevel() && this.step() === 'year');
+  }
+
+  private activeLevel(): Nivel {
+    return this.lockLevel() ? this.periodLevel() : this.level();
+  }
+
   private levelNumber(level: Nivel): number {
     switch (level) {
       case 'año': return 1;
@@ -212,12 +256,20 @@ export class PeriodFilterComponent {
     }
   }
 
+  private formatDate(date: Date): string {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(date);
+  }
+
   private emitPeriod(startDate: Date | null, endDate: Date | null): void {
     const base = this.period();
     const period = new TimeFrame();
     period.key = base?.key ?? '';
     period.state = base?.state ?? '';
-    period.level = this.levelNumber(this.level());
+    period.level = this.levelNumber(this.activeLevel());
     period.code = base?.code ?? '';
     period.startDate = startDate ?? base?.startDate ?? new Date();
     period.endDate = endDate ?? base?.endDate ?? period.startDate;
