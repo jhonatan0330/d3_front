@@ -1,8 +1,8 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { from } from 'rxjs';
 import { BaseComponent } from '../base/base.component';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { FullMapComponent } from './full-map/full-map.component';
+import { MatDialog } from '@angular/material/dialog';
 import { DocumentApi } from '../../../document.api';
 import { DocumentoPlantillaCaracteristicaDTO, PedidoVentaCaracteristicaDTO, PedidoVentaCaracteristicaFilterDTO, PedidoVentaDTO } from '../../../document.types';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
@@ -82,13 +82,18 @@ export class GpsMapComponent extends BaseComponent implements OnInit {
       _value.expedientes = [];
       _value.expedientes.push(pv);
 
-        this.dialog.open(FullMapComponent, {
-          width: '90vw',
-          height: '90vh',
-          maxWidth: '90vw',
-          disableClose: true,
-          data: { latitude: this.lat, longitud: this.lon , nombre: this.structure.nombre, documents: _value.expedientes}
-        });
+        from(import('./full-map/full-map.component'))
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: ({ FullMapComponent }) => this.dialog.open(FullMapComponent, {
+              width: '90vw',
+              height: '90vh',
+              maxWidth: '90vw',
+              disableClose: true,
+              data: { latitude: this.lat, longitud: this.lon , nombre: this.structure.nombre, documents: _value.expedientes}
+            }),
+            error: () => this.notificationCenter.error('No se pudo cargar el mapa', 'Intenta de nuevo.')
+          });
       },
       error: () => {
         this.isLoading.set(false);

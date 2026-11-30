@@ -20,10 +20,12 @@
       onclick='this.style.height = "";this.style.height = this.scrollHeight + "px"'></textarea>
     }
   </mat-form-field>
-  @if (scannerEnabled) {
-    <div class="w-full">
-      <zxing-scanner [formats]="allowedFormats" (scanSuccess)="onCodeResult($event)"></zxing-scanner>
-    </div>
+  @defer (when scannerEnabled) {
+    @if (scannerEnabled) {
+      <div class="w-full">
+        <app-barcode-scanner (scanSuccess)="onCodeResult($event)"></app-barcode-scanner>
+      </div>
+    }
   }
   @if (isEnabled && formatText==='D') {
     <app-direccion-form [direccionInicial]="fControl.value!" (direccionChange)="onDireccionChange($event)"></app-direccion-form>

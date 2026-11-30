@@ -3,7 +3,7 @@ import { Layout } from 'app/layout/domain/layout.types';
 // Types
 export type Scheme = 'auto' | 'dark' | 'light';
 export type Screens = { [key: string]: string };
-export type Theme = 'theme-default' | string;
+export type Theme = 'theme-default';
 export type Themes = { id: string; name: string }[];
 
 /**
@@ -46,26 +46,6 @@ export const appConfig: AppConfig = {
         {
             id  : 'theme-default',
             name: 'Default'
-        },
-        {
-            id  : 'theme-brand',
-            name: 'Brand'
-        },
-        {
-            id  : 'theme-teal',
-            name: 'Teal'
-        },
-        {
-            id  : 'theme-rose',
-            name: 'Rose'
-        },
-        {
-            id  : 'theme-purple',
-            name: 'Purple'
-        },
-        {
-            id  : 'theme-amber',
-            name: 'Amber'
         }
     ]
 };

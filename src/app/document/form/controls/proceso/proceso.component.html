@@ -127,10 +127,12 @@
           <span>Buscando “{{ filtroBusqueda }}”… Espera la respuesta para volver a buscar.</span>
         </div>
       }
-      @if (scannerEnabled && !proceso) {
-        <div class="w-full">
-          <zxing-scanner [formats]="allowedFormats" (scanSuccess)="onCodeResult($event)"></zxing-scanner>
-        </div>
+      @defer (when scannerEnabled && !proceso) {
+        @if (scannerEnabled && !proceso) {
+          <div class="w-full">
+            <app-barcode-scanner (scanSuccess)="onCodeResult($event)"></app-barcode-scanner>
+          </div>
+        }
       }
       @if (searchAttempted && !proceso && !isLoading() && (searchError || filteredDocuments.length === 0)) {
         <section class="mb-2 rounded border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-700 dark:bg-gray-900" role="status" aria-live="polite">
@@ -343,10 +345,12 @@
                 <span class="text-28 font-weight-bold mat-color-primary ">{{ labelSearch }}</span>
               </div>
             }
-            @if (scannerEnabled) {
-              <div class="w-full">
-                <zxing-scanner [formats]="allowedFormats" (scanSuccess)="onCodeResult($event)"></zxing-scanner>
-              </div>
+            @defer (when scannerEnabled) {
+              @if (scannerEnabled) {
+                <div class="w-full">
+                  <app-barcode-scanner (scanSuccess)="onCodeResult($event)"></app-barcode-scanner>
+                </div>
+              }
             }
             <!-- Resultado de la busqueda -->
             <div class="flex flex-wrap">

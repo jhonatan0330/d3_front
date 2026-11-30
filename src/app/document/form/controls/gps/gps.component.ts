@@ -1,10 +1,10 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
+import { from, switchMap } from 'rxjs';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { BaseComponent } from '../base/base.component';
-import { OlMapComponent } from './ol-map/ol-map.component';
 import { MatFormField, MatLabel, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
 import { MatInput } from '@angular/material/input';
@@ -70,23 +70,37 @@ export class GpsComponent extends BaseComponent implements OnInit {
   showMap() {
     if (!this.data || !this.data.valorText) {
       this.notificationCenter.warn("Sin coordenadas", "No se reconocen las coordenadas.");
+      return;
     }
     const coma = this.data.valorText.indexOf(",");
     if (coma <= 0) {
       this.notificationCenter.warn("Sin coordenadas", "No reconocemos el separador de las coordenadas.");
+      return;
     }
-    const dialogRef: MatDialogRef<any> = this.dialog.open(OlMapComponent, {
-      width: '90vw',
-      height: '90vh',
-      maxWidth: '90vw',
-      disableClose: true,
-      data: { latitude: this.data.valorText.substring(0, coma), longitud: this.data.valorText.substring(coma + 1, this.data.valorText.length) , nombre: this.structure.nombre}
-    });
-    return dialogRef.afterClosed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((res) => {
-      this.fControl.setValue(res.lat + "," + res.lon);
-    });
+    const data = {
+      latitude: this.data.valorText.substring(0, coma),
+      longitud: this.data.valorText.substring(coma + 1),
+      nombre: this.structure.nombre
+    };
+    return from(import('./ol-map/ol-map.component'))
+      .pipe(
+        switchMap(({ OlMapComponent }) => this.dialog.open(OlMapComponent, {
+          width: '90vw',
+          height: '90vh',
+          maxWidth: '90vw',
+          disableClose: true,
+          data
+        }).afterClosed()),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: res => {
+          if (res) {
+            this.fControl.setValue(res.lat + "," + res.lon);
+          }
+        },
+        error: () => this.notificationCenter.error('No se pudo cargar el mapa', 'Intenta de nuevo.')
+      });
   }
 
   

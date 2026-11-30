@@ -20,7 +20,6 @@ import { FormComponent } from '../../form.component';
 import { documentFormDialogConfig } from '../../document-form.dialog';
 import { PlantillaHelper } from 'app/shared/plantilla-helper';
 import { BaseComponent } from '../base/base.component';
-import { BarcodeFormat } from '@zxing/library';
 import { PropiedadDTO } from 'app/shared/shared.domain';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { SharedIdResponse } from 'app/shared/api-types';
@@ -29,7 +28,6 @@ import { MatInput } from '@angular/material/input';
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/material/autocomplete';
 import { NgClass, DecimalPipe, TitleCasePipe, DatePipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
-import { ZXingScannerModule } from '@zxing/ngx-scanner';
 import { MatDateRangeInput, MatStartDate, MatEndDate, MatDatepickerToggle, MatDateRangePicker } from '@angular/material/datepicker';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
 import { DropdownItemComponent } from 'app/shared/components/dropdown/dropdown-item/dropdown-item.component';
@@ -40,13 +38,14 @@ import { DocumentActionHelper } from '../shared/document-action.helper';
 import { DocumentCreationHelper } from '../shared/document-creation.helper';
 import { MatDialog } from '@angular/material/dialog';
 import { ProcesoOptionsDialogComponent } from './proceso-options-dialog/proceso-options-dialog.component';
+import { BarcodeScannerComponent } from '../shared/barcode-scanner/barcode-scanner.component';
 
 @Component({
   selector: 'app-proceso',
   templateUrl: './proceso.component.html',
   styleUrls: ['./proceso.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, ZXingScannerModule, MatDateRangeInput, MatStartDate, MatEndDate, MatDatepickerToggle, MatDateRangePicker, DecimalPipe, TitleCasePipe, DatePipe, ImageFormatPipe, DropdownComponent, DropdownItemComponent, DocumentActionMenuComponent]
+  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, MatDateRangeInput, MatStartDate, MatEndDate, MatDatepickerToggle, MatDateRangePicker, DecimalPipe, TitleCasePipe, DatePipe, ImageFormatPipe, DropdownComponent, DropdownItemComponent, DocumentActionMenuComponent, BarcodeScannerComponent]
 })
 export class ProcesoComponent extends BaseComponent implements OnInit {
   private templateService = inject(TemplateService);
@@ -113,7 +112,6 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
 
   qrResultString: string;
   scannerEnabled = false;
-  allowedFormats = [BarcodeFormat.QR_CODE, BarcodeFormat.EAN_13, BarcodeFormat.CODE_128, BarcodeFormat.DATA_MATRIX];
 
   inputModeText = 'text';
   errorMessage: string = null!;

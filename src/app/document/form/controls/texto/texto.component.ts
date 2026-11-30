@@ -4,25 +4,23 @@ import { FormControl, Validators, FormsModule, ReactiveFormsModule } from '@angu
 import {  PedidoVentaCaracteristicaFilterDTO } from 'app/document/document.types';
 import { PlantillaHelper } from 'app/shared/plantilla-helper';
 import { BaseComponent } from '../base/base.component';
-import { BarcodeFormat } from '@zxing/library';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { ZXingScannerModule } from '@zxing/ngx-scanner';
 import { DireccionesComponent } from './direcciones/direcciones.component';
 import { TitleCasePipe } from '@angular/common';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { BarcodeScannerComponent } from '../shared/barcode-scanner/barcode-scanner.component';
 
 @Component({
     selector: 'app-texto',
     templateUrl: './texto.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [MatFormField, MatLabel, MatInput, FormsModule, ReactiveFormsModule, ZXingScannerModule, DireccionesComponent, TitleCasePipe]
+    imports: [MatFormField, MatLabel, MatInput, FormsModule, ReactiveFormsModule, DireccionesComponent, TitleCasePipe, BarcodeScannerComponent]
 })
 export class TextoComponent extends BaseComponent implements OnInit {
   textoLargo = false;
   scannerEnabled = false;
   formatText = '';
-  allowedFormats = [BarcodeFormat.QR_CODE, BarcodeFormat.EAN_13, BarcodeFormat.CODE_128, BarcodeFormat.DATA_MATRIX];
   readingQR = false;
 private notificationCenter = inject(NotificationCenterService);
   valorDefecto: string;

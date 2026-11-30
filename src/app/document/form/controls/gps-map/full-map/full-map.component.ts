@@ -2,7 +2,7 @@ import { Component, OnInit, AfterViewInit, ElementRef, ChangeDetectionStrategy, 
 import { Map } from 'ol';
 import View from 'ol/View';
 import TileLayer from 'ol/layer/Tile';
-import { OSM, Vector } from 'ol/source';
+import OSM from 'ol/source/OSM';
 import * as Proj from 'ol/proj';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
@@ -134,7 +134,7 @@ export class FullMapComponent implements OnInit, AfterViewInit {
       geometry: new LineString(points)
     });
 
-    const vectorLine = new Vector({});
+    const vectorLine = new VectorSource({});
     vectorLine.addFeature(featureLine);
 
     const vectorLineLayer = new VectorLayer({
