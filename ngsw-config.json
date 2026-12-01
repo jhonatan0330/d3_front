@@ -23,10 +23,8 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/assets/**"
-        ],
-        "exclude": [
-          "/assets/conf.xml"
+          "/assets/**",
+          "!/assets/conf.xml"
         ]
       }
     }

@@ -17,6 +17,13 @@
               <input type="text" [(ngModel)]="ws.codigo" name="codigo" class="form-input" />
             </div>
             <div>
+              <label class="form-label">Tipo *</label>
+              <select [(ngModel)]="ws.tipo" name="tipo" required class="form-select">
+                <option value="A">Api</option>
+                <option value="M">Mensaje</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
               <app-process-selector [(ngModel)]="ws.nodoSuperior" name="proceso"></app-process-selector>
             </div>
           </div>

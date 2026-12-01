@@ -16,6 +16,14 @@
           </mat-form-field>
            <div class="w-full"><app-process-selector [(ngModel)]="wsFilter.nodoSuperior" [label]="''" placeholder="Filtrar por proceso" (ngModelChange)="onWsFilterChange()"></app-process-selector></div>
           <mat-form-field appearance="outline" class="w-full">
+            <mat-label>Tipo</mat-label>
+            <mat-select [(ngModel)]="wsFilter.tipo" (ngModelChange)="onWsFilterChange()">
+              <mat-option value="A">Api</mat-option>
+              <mat-option value="M">Mensaje</mat-option>
+              <mat-option value="">Todos</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="w-full">
             <mat-label>Estado</mat-label>
             <mat-select [(ngModel)]="wsFilter.estado" (ngModelChange)="onWsFilterChange()">
               <mat-option value="A">Activo</mat-option>
@@ -36,10 +44,17 @@
                 <div class="list-item-card">
                   <div class="flex items-start justify-between gap-2">
                     <div class="flex items-center gap-3 min-w-0 cursor-pointer rounded-lg p-1 -m-1 transition hover:bg-gray-900/5 dark:hover:bg-white/10" (click)="openForm(element)">
-                      <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><mat-icon class="text-primary">api</mat-icon></div>
+                      <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                           [class]="element.tipo === 'M' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-primary/10 text-primary'">
+                        <mat-icon>{{ element.tipo === 'M' ? 'mail' : 'api' }}</mat-icon>
+                      </div>
                       <div class="min-w-0">
                         <p class="text-xs font-mono text-gray-500 dark:text-gray-400 truncate">{{ element.codigo }}</p>
                         <h3 class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ element.nombre }}</h3>
+                        <span class="inline-block mt-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                              [class]="element.tipo === 'M' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-primary/10 text-primary'">
+                          {{ element.tipo === 'M' ? 'Mensaje' : 'Api' }}
+                        </span>
                       </div>
                     </div>
                     <div class="flex items-center gap-1">

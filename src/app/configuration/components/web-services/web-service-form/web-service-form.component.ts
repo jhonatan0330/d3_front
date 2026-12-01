@@ -34,6 +34,7 @@ export class WebServiceFormComponent implements OnInit {
         }
         this.ws = new WebServiceDTO();
         this.ws.estado = 'A';
+        this.ws.tipo = 'A';
     }
 
     private loadWebService(id: string): void {
@@ -46,7 +47,7 @@ export class WebServiceFormComponent implements OnInit {
                     this.dialogRef.close();
                     return;
                 }
-                this.ws = { ...result };
+                this.ws = { ...result, tipo: result.tipo ?? 'A' };
                 this.cdr.markForCheck();
             },
             error: () => {
