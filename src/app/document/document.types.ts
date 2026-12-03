@@ -337,9 +337,12 @@ export class WebServiceFilterDTO extends BasicNodoFilter {
 
 export class WebServiceEjecucionDTO extends BasicDTO {
     servicio: string;
+    servicioNombre: string;
     usuario: string;
+    usuarioNombre: string;
     fecha: Date;
     documento: string;
+    documentoNombre: string;
     modificador: string;
     transaccion: string;
     parametros: string;
@@ -369,6 +372,7 @@ export class WebServiceEjecucionFilterDTO extends BasicFilterDTO {
     masivo: string;
     textoRespuesta: string;
     sincrona: string;
+    conError?: boolean;
 }
 
 export class MensajeDTO extends BasicDTO {

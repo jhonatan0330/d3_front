@@ -7,8 +7,13 @@ import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import { WebServiceEjecucionDTO, WebServiceEjecucionFilterDTO } from 'app/document/document.types';
+import { MatDialog } from '@angular/material/dialog';
+import { WebServiceEjecucionDTO, WebServiceEjecucionFilterDTO, PedidoVentaFilterDTO } from 'app/document/document.types';
 import { WebServiceConfigService } from 'app/configuration/configuracion.api';
+import { DocumentApi } from 'app/document/document.api';
+import { FormComponent } from 'app/document/form/form.component';
+import { documentFormDialogConfig } from 'app/document/form/document-form.dialog';
+import { ImageFormatPipe } from 'app/shared/local-image';
 
 @Component({
     selector: 'app-web-service-execute-list',
@@ -21,12 +26,15 @@ import { WebServiceConfigService } from 'app/configuration/configuracion.api';
         MatInputModule,
         MatFormFieldModule,
         MatDatepickerModule,
-        MatNativeDateModule
+        MatNativeDateModule,
+        ImageFormatPipe
     ],
     templateUrl: './web-service-execute-list.component.html',
 })
 export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, OnDestroy {
     private service = inject(WebServiceConfigService);
+    private documentApi = inject(DocumentApi);
+    private dialog = inject(MatDialog);
     @ViewChild('loadMoreExec') loadMoreExecRef!: ElementRef<HTMLDivElement>;
     private execObserver?: IntersectionObserver;
 
@@ -36,8 +44,8 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
     execData = signal<WebServiceEjecucionDTO[]>([]);
     execCurrentPage = signal(0);
     execHasMore = signal(true);
-    execFilter: WebServiceEjecucionFilterDTO = { servicio: '', usuario: '', fechaEjecucionMin: undefined, fechaEjecucionMax: undefined, documento: '', modificador: '', transaccion: '', entrada: '', salida: '', masivo: '', textoRespuesta: '', sincrona: '', paginacionRegistroInicial: 0, paginacionRegistroFinal: 25, filtroParametro: '', llaveTabla: '', estado: 'A' };
-    execDisplayedColumns = ['servicio', 'usuario', 'fechaEjecucion', 'entrada', 'salida', 'error', 'sincrona'];
+    execFilter: WebServiceEjecucionFilterDTO = { servicio: '', usuario: '', fechaEjecucionMin: undefined, fechaEjecucionMax: undefined, documento: '', modificador: '', transaccion: '', entrada: '', salida: '', masivo: '', textoRespuesta: '', sincrona: '', conError: false, paginacionRegistroInicial: 0, paginacionRegistroFinal: 25, filtroParametro: '', llaveTabla: '', estado: 'A' };
+    execDisplayedColumns = ['servicio', 'usuario', 'fechaEjecucion', 'documentoNombre', 'entrada', 'salida', 'error', 'sincrona'];
 
     datesValid(): boolean {
         return !!(this.execFilter.fechaEjecucionMin && this.execFilter.fechaEjecucionMax);
@@ -58,10 +66,18 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
         if (!this.datesValid()) return;
         if (this.execLoading() || !this.execHasMore()) return;
         this.execLoading.set(true);
-        const f = this.execFilter;
-        f.paginacionRegistroInicial = this.execCurrentPage() * this.pageSize;
-        f.paginacionRegistroFinal = this.pageSize;
-        this.service.getExecutions(f).subscribe({
+        const filter: WebServiceEjecucionFilterDTO = {
+            ...this.execFilter,
+            fechaEjecucionMin: this.execFilter.fechaEjecucionMin
+                ? new Date(this.execFilter.fechaEjecucionMin)
+                : undefined,
+            fechaEjecucionMax: this.execFilter.fechaEjecucionMax
+                ? new Date(this.execFilter.fechaEjecucionMax)
+                : undefined,
+            paginacionRegistroInicial: this.execCurrentPage() * this.pageSize,
+            paginacionRegistroFinal: this.pageSize
+        };
+        this.service.getExecutions(filter).subscribe({
             next: (res) => { this.execData.update(items => [...items, ...res]); this.execCurrentPage.update(p => p + 1); if (res.length < this.pageSize) this.execHasMore.set(false); this.execLoading.set(false); this.checkExecMore(); },
             error: () => this.execLoading.set(false)
         });
@@ -85,4 +101,17 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
     }
 
     onExecFilterChange(): void { this.reload(); }
+
+    openDocumento(exec: WebServiceEjecucionDTO): void {
+        if (!exec.documento) return;
+        const filter = new PedidoVentaFilterDTO();
+        filter.llaveTabla = exec.documento;
+        this.documentApi.consultarDocumento(filter).subscribe({
+            next: (doc) => {
+                if (!doc?.plantilla) return;
+                this.dialog.open(FormComponent, documentFormDialogConfig(doc, { close2Save: true }));
+            },
+            error: () => {}
+        });
+    }
 }
