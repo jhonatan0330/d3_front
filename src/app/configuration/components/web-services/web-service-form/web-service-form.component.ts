@@ -52,7 +52,6 @@ export class WebServiceFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando = false;
-                this.notificationCenter.error('Error', 'No se pudo cargar el Web Service.');
                 this.dialogRef.close();
             }
         });

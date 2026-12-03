@@ -52,7 +52,6 @@ export class DocumentTemplateReportFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando = false;
-                this.notificationCenter.error('Error', 'No se pudo cargar el reporte.');
                 this.dialogRef.close();
             }
         });

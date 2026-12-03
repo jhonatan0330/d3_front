@@ -122,7 +122,6 @@ export class RelationFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando.set(false);
-                this.notificationCenter.error('Error', 'No se pudo cargar la relación.');
                 this.dialogRef.close();
             }
         });

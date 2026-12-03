@@ -58,6 +58,7 @@ export class ProcessTransitionFormComponent implements OnInit {
         this.cargando.set(true);
         this.service.getTransitionById(id).pipe(finalize(() => this.cargando.set(false))).subscribe({
             next: (result) => {
+                this.cargando.set(false);
                 if (!result) {
                     this.notificationCenter.error('Transición no encontrada', 'No existe una transición con la clave solicitada.');
                     this.dialogRef.close();
@@ -68,7 +69,7 @@ export class ProcessTransitionFormComponent implements OnInit {
                 this.esEdicion = true;
             },
             error: () => {
-                this.notificationCenter.error('Error', 'No se pudo cargar la transición.');
+                this.cargando.set(false);
                 this.dialogRef.close();
             }
         });

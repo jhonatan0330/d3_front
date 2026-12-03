@@ -102,7 +102,6 @@ export class IndicatorTargetListComponent implements OnInit {
       },
       error: () => {
         this.loadTargets();
-        this.notificationCenter.error('Error', 'No se pudo guardar el orden de los targets.');
       }
     });
   }

@@ -48,7 +48,6 @@ export class AutoTaskFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando = false;
-                this.notificationCenter.error('Error', 'No se pudo cargar la tarea automática.');
                 this.dialogRef.close();
             }
         });

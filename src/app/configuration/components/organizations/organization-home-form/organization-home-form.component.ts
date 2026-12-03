@@ -90,10 +90,6 @@ export class OrganizationHomeFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando.set(false);
-                this.notificationCenter.error(
-                    'Error',
-                    'No se pudo cargar la información de la organización.'
-                );
             },
         });
     }
@@ -148,10 +144,6 @@ export class OrganizationHomeFormComponent implements OnInit {
             error: () => {
                 this.subiendoFondo.set(false);
                 this.nuevoFondo.set(null);
-                this.notificationCenter.error(
-                    'Error',
-                    'No se pudo agregar el fondo. Verifica tus permisos de administrador.'
-                );
             },
         });
     }
@@ -183,10 +175,6 @@ export class OrganizationHomeFormComponent implements OnInit {
             },
             error: () => {
                 this.eliminando.set(null);
-                this.notificationCenter.error(
-                    'Error',
-                    'No se pudo eliminar el fondo. Verifica tus permisos de administrador.'
-                );
             },
         });
     }
@@ -226,10 +214,6 @@ export class OrganizationHomeFormComponent implements OnInit {
             },
             error: () => {
                 this.guardando.set(false);
-                this.notificationCenter.error(
-                    'Error',
-                    'No se pudieron guardar los cambios.'
-                );
             },
         });
     }

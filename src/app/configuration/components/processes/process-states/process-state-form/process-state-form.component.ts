@@ -61,7 +61,6 @@ export class ProcessStateFormComponent implements OnInit {
             },
             error: () => {
                 this.cargando = false;
-                this.notificationCenter.error('Error', 'No se pudo cargar el estado.');
                 this.dialogRef.close();
             }
         });

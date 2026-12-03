@@ -54,7 +54,6 @@ export class IndicatorFormComponent implements OnInit {
       },
       error: () => {
         this.cargando = false;
-        this.notificationCenter.error('Error', 'No se pudo cargar el indicador.');
         this.dialogRef.close();
       }
     });
