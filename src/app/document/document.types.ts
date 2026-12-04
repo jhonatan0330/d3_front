@@ -19,14 +19,11 @@ export class ProductoDTO extends BasicParamDTO {
     descripcion: string;
     categoria: string;
     categoriaNombre: string;
-    usuarioRol: string;
-    valorMinimoPromocion: number;
     cantidadPromocion: number;
     cantidadPromocionBase: number;
     detallePlantilla: DetallePedidoVentaDTO;
     documento: string;
     productoBase: string;
-    baseNombre: string;
     templateFields: string;
 }
 
@@ -312,18 +309,10 @@ export class UsuarioRolProductoFilterDTO extends BasicFilterDTO {
 }
 
 export class ProductoFilterDTO extends BasicFilterDTO {
-    nombre: string;
-    codigo: string;
-    filtros: string;
-    imagen: string;
     categoria: string;
-    categoriaNombre: string;
     usuarioRol: string;
-    cantidadPromocion: number;
-    cantidadPromocionBase: number;
     documento: string;
     productoBase: string;
-    baseNombre: string;
 }
 
 export class ReporteBaseFilterDTO extends BasicNodoFilter {
@@ -495,7 +484,6 @@ export class TarifaDTO extends BasicDTO {
 	cantidadMinima: number;
 	cantidadMaxima: number;
 	totalMinimo: number;
-	createdAt: Date;
 	createdUser: string;
 	updatedAt: Date;
 	updatedUser: string;

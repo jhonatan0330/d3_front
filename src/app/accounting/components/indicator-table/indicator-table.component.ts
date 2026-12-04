@@ -8,13 +8,17 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { IndicatorDTO } from 'app/accounting/domain/IndicatorDTO';
 import { AccountRecordDTO } from 'app/accounting/domain/AccountRecordDTO';
 import { TimeFrame } from 'app/accounting/domain/TimeFrame';
 import { IndicadoresService } from 'app/accounting/business/indicadores.service';
 import { ImageFormatPipe } from 'app/shared/local-image';
 import { PeriodFilterComponent } from 'app/accounting/components/period-filter/period-filter.component';
+import { DocumentApi } from 'app/document/document.api';
+import { FormComponent } from 'app/document/form/form.component';
+import { documentFormDialogConfig } from 'app/document/form/document-form.dialog';
+import { PedidoVentaDTO, PedidoVentaFilterDTO } from 'app/document/document.types';
 
 interface IndicatorTableData {
   indicador: IndicatorDTO;
@@ -33,6 +37,8 @@ export class IndicatorTableComponent {
   private dialogRef = inject<MatDialogRef<IndicatorTableComponent>>(MatDialogRef);
   private destroyRef = inject(DestroyRef);
   private indicadoresService = inject(IndicadoresService);
+  private documentApi = inject(DocumentApi);
+  private dialog = inject(MatDialog);
   data = inject<IndicatorTableData>(MAT_DIALOG_DATA);
 
   protected indicador = this.data.indicador;
@@ -78,6 +84,24 @@ export class IndicatorTableComponent {
 
   protected close(): void {
     this.dialogRef.close();
+  }
+
+  protected openMainDocument(record: AccountRecordDTO, event: Event): void {
+    event.preventDefault();
+    if (!record.mainDocument) return;
+
+    const filter = new PedidoVentaFilterDTO();
+    filter.llaveTabla = record.mainDocument;
+    this.documentApi
+      .consultarDocumento(filter)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (document) => {
+          const pedidoVenta: PedidoVentaDTO = document ?? new PedidoVentaDTO();
+          pedidoVenta.llaveTabla = document?.llaveTabla ?? record.mainDocument;
+          this.dialog.open(FormComponent, documentFormDialogConfig(pedidoVenta));
+        },
+      });
   }
 
   protected onImageError(event: Event): void {
