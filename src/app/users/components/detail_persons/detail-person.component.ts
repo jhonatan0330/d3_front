@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, DestroyRef, OnInit } from '@angular/core';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -12,6 +12,8 @@ import { ChangePictureComponent } from 'app/layout/change-picture/change-picture
 import { UsuarioDTO } from 'app/users/domain/UsuarioDTO';
 import { RolAccesoFilterDTO } from 'app/authentication/domain/RolAccesoFilterDTO';
 import { LayoutService } from 'app/layout/layout.service';
+import { PropertyService } from 'app/configuration/configuracion.api';
+import { PropiedadDTO } from 'app/shared/shared.domain';
 
 @Component({
     selector: 'contacts-details',
@@ -19,8 +21,9 @@ import { LayoutService } from 'app/layout/layout.service';
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatIcon, ChangePictureComponent]
 })
-export class ContactsDetailsComponent {
+export class ContactsDetailsComponent implements OnInit {
     private _contactsService = inject(UsersService);
+    private propertyService = inject(PropertyService);
     data = inject<{ key: string }>(MAT_DIALOG_DATA);
     private dialogRef = inject<MatDialogRef<ContactsDetailsComponent>>(MatDialogRef);
     private readonly layoutService = inject(LayoutService);
@@ -38,6 +41,30 @@ export class ContactsDetailsComponent {
     });
 
     tags = signal<RolAccesoFilterDTO[]>([]);
+    propiedades = signal<PropiedadDTO[]>([]);
+    cargandoPropiedades = signal(true);
+    errorPropiedades = signal(false);
+
+    ngOnInit(): void {
+        this.cargarPropiedades();
+    }
+
+    cargarPropiedades(): void {
+        this.cargandoPropiedades.set(true);
+        this.errorPropiedades.set(false);
+        this.propertyService.getProperties({ campo: this.data.key, estado: 'A' })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: (propiedades) => {
+                    this.propiedades.set(propiedades ?? []);
+                    this.cargandoPropiedades.set(false);
+                },
+                error: () => {
+                    this.errorPropiedades.set(true);
+                    this.cargandoPropiedades.set(false);
+                }
+            });
+    }
 
     cerrar() {
         this.dialogRef.close();

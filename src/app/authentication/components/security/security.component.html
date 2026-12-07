@@ -1,62 +1,85 @@
-<div class="flex items-center justify-center px-4 sm:px-6 lg:px-8 py-2">
-  <!-- Form -->
-  <form [formGroup]="securityForm" (ngSubmit)="changePwd()">
+<div class="mx-auto w-full max-w-2xl px-4 py-4 sm:px-6 sm:py-6">
+  <form class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
+    [formGroup]="securityForm" (ngSubmit)="changePwd()">
+    <header class="flex items-start gap-4 border-b border-gray-200 px-5 py-5 dark:border-gray-700 sm:px-6">
+      <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <mat-icon class="icon-size-6" svgIcon="heroicons_outline:shield-check"></mat-icon>
+      </span>
+      <div class="min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Seguridad</p>
+        <h1 class="mt-1 text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">Cambiar contraseña</h1>
+        @if (!keyData()) {
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Actualiza tu clave de acceso para proteger tu cuenta.
+          </p>
+        } @else {
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Actualiza las credenciales de <span class="font-semibold text-gray-700 dark:text-gray-200">{{ keyData()?.nombre }}</span>.
+          </p>
+        }
+      </div>
+    </header>
 
-    <!-- Section -->
-    <div class="w-full text-center sm:text-left">
-      <div class="text-xl font-semibold">Cambie su clave</div>
-      @if (!keyData()) {
-        <div class="text-secondary text-sm sm:text-base">
-          Recuerda cambiar tu clave constantemente!
+    <div class="space-y-5 px-5 py-5 sm:px-6 sm:py-6">
+      <div class="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900/50 dark:bg-blue-900/20 dark:text-blue-100">
+        <mat-icon class="mt-0.5 shrink-0" svgIcon="heroicons_outline:information-circle"></mat-icon>
+        @if (!keyData()) {
+          <p>Usa una contraseña única y evita compartirla o reutilizarla en otros servicios.</p>
+        } @else {
+          <p>Por seguridad, comunica al usuario el cambio de contraseña por un canal privado.</p>
+        }
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <mat-form-field class="w-full">
+            <mat-label>Contraseña actual</mat-label>
+            <mat-icon class="icon-size-5" svgIcon="heroicons_outline:key" matPrefix></mat-icon>
+            <input id="oldPwd" name="oldPwd" type="password" autocomplete="current-password"
+              [formControl]="$any(securityForm.controls['oldPwd'])" matInput required />
+          </mat-form-field>
         </div>
-      } @else{
-        <div class="text-secondary text-sm sm:text-base">
-          Recuerda comentarle al usuario sobre el cambio!
+
+        <div>
+          <mat-form-field class="w-full">
+            <mat-label>Nueva contraseña</mat-label>
+            <mat-icon class="icon-size-5" svgIcon="heroicons_outline:lock-closed" matPrefix></mat-icon>
+            <input id="newPwd" name="newPwd" type="password" autocomplete="new-password"
+              [formControl]="$any(securityForm.controls['newPwd'])" matInput required />
+          </mat-form-field>
         </div>
-      }
+
+        <div>
+          <mat-form-field class="w-full">
+            <mat-label>Repetir nueva contraseña</mat-label>
+            <mat-icon class="icon-size-5" svgIcon="heroicons_outline:lock-closed" matPrefix></mat-icon>
+            <input id="repeatPwd" name="repeatPwd" type="password" autocomplete="new-password"
+              [formControl]="$any(securityForm.controls['repeatPwd'])" matInput required />
+          </mat-form-field>
+        </div>
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 w-full mt-8">
-      <!-- Current password -->
-      <div>
-        <mat-form-field class="w-full">
-          <mat-label>Contraseña actual</mat-label>
-          <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:key'" matPrefix></mat-icon>
-          <input [formControl]="$any(securityForm.controls['oldPwd'])" type="password" matInput>
-        </mat-form-field>
-      </div>
-      <!-- New password -->
-      <div>
-        <mat-form-field class="w-full">
-          <mat-label>Nueva contraseña</mat-label>
-          <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:key'" matPrefix></mat-icon>
-          <input [formControl]="$any(securityForm.controls['newPwd'])" type="password" matInput>
-        </mat-form-field>
-      </div>
-      <!-- Repeat password -->
-      <div>
-        <mat-form-field class="w-full">
-          <mat-label>Repetir contraseña</mat-label>
-          <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:key'" matPrefix></mat-icon>
-          <input [formControl]="$any(securityForm.controls['repeatPwd'])" type="password" matInput>
-        </mat-form-field>
-      </div>
-    </div>
-
-    <!-- Divider -->
-    <div class="my-8 border-t"></div>
-
-    <!-- Actions -->
-    <div class="flex items-center justify-end gap-4">
+    <footer class="border-t border-gray-200 bg-gray-50 px-5 py-4 dark:border-gray-700 dark:bg-gray-800/50 sm:px-6">
       @if (isLoading()) {
-        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
-          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        <div class="mb-4 h-1 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-700"
+          role="progressbar" aria-label="Guardando nueva contraseña">
+          <div class="h-full w-2/5 animate-pulse rounded bg-primary"></div>
         </div>
       }
-      <button class="btn-flat-primary"
-        [disabled]="securityForm.invalid || isLoading()">
-        Guardar
-      </button>
-    </div>
+      <div class="flex flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+        <p class="text-xs text-gray-500 dark:text-gray-400">La nueva clave se aplicará al confirmar el cambio.</p>
+        <button type="submit" class="btn-flat-primary inline-flex items-center justify-center gap-2"
+          [disabled]="securityForm.invalid || isLoading()">
+          @if (isLoading()) {
+            <mat-icon class="icon-size-4 animate-spin" svgIcon="heroicons_outline:arrow-path"></mat-icon>
+            Guardando...
+          } @else {
+            <mat-icon class="icon-size-4" svgIcon="heroicons_outline:check"></mat-icon>
+            Guardar contraseña
+          }
+        </button>
+      </div>
+    </footer>
   </form>
 </div>

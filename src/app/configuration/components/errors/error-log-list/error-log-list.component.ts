@@ -1,18 +1,24 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+﻿import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
+import { MatDialog } from '@angular/material/dialog';
 import { ErrorLogService } from 'app/configuration/configuracion.api';
 import {
     ReporteEjecucionDTO,
     TransaccionErrorDTO,
     UsuarioSesionErrorDTO,
 } from 'app/configuration/domain/ErrorLogDTO';
+import { DocumentApi } from 'app/document/document.api';
+import { PedidoVentaFilterDTO } from 'app/document/document.types';
+import { FormComponent } from 'app/document/form/form.component';
+import { documentFormDialogConfig } from 'app/document/form/document-form.dialog';
 
 type ErrorTab = 'session' | 'report' | 'transaction';
 
@@ -33,6 +39,9 @@ type ErrorTab = 'session' | 'report' | 'transaction';
 })
 export class ErrorLogListComponent implements AfterViewInit, OnDestroy {
     private service = inject(ErrorLogService);
+    private documentApi = inject(DocumentApi);
+    private dialog = inject(MatDialog);
+    private router = inject(Router);
     @ViewChild('loadMoreErrors') loadMoreErrorsRef!: ElementRef<HTMLDivElement>;
     private observer?: IntersectionObserver;
 
@@ -51,9 +60,9 @@ export class ErrorLogListComponent implements AfterViewInit, OnDestroy {
     reportRows = signal<ReporteEjecucionDTO[]>([]);
     transactionRows = signal<TransaccionErrorDTO[]>([]);
 
-    sessionFilter = { sesion: '', ip: '' };
-    reportFilter = { reporte: '', documento: '', usuario: '' };
-    transactionFilter = { usuario: '' };
+    sessionFilter = { sesion: '', ip: '', conError: false };
+    reportFilter = { reporte: '', documento: '', usuario: '', conError: false };
+    transactionFilter = { usuario: '', conError: false };
 
     sessionColumns = ['sesion', 'ip', 'fecha', 'error'];
     reportColumns = ['reporte', 'documento', 'usuario', 'fechaInicio', 'fechaFin', 'url', 'error'];
@@ -90,9 +99,9 @@ export class ErrorLogListComponent implements AfterViewInit, OnDestroy {
     clearFilters(): void {
         this.fechaDesde = null;
         this.fechaHasta = null;
-        this.sessionFilter = { sesion: '', ip: '' };
-        this.reportFilter = { reporte: '', documento: '', usuario: '' };
-        this.transactionFilter = { usuario: '' };
+        this.sessionFilter = { sesion: '', ip: '', conError: false };
+        this.reportFilter = { reporte: '', documento: '', usuario: '', conError: false };
+        this.transactionFilter = { usuario: '', conError: false };
         this.reset();
     }
 
@@ -162,6 +171,24 @@ export class ErrorLogListComponent implements AfterViewInit, OnDestroy {
             case 'report': return this.reportRows();
             case 'transaction': return this.transactionRows();
         }
+    }
+
+    openDocumento(documentoKey: string): void {
+        if (!documentoKey) return;
+        const filter = new PedidoVentaFilterDTO();
+        filter.llaveTabla = documentoKey;
+        this.documentApi.consultarDocumento(filter).subscribe({
+            next: (doc) => {
+                if (!doc?.plantilla) return;
+                this.dialog.open(FormComponent, documentFormDialogConfig(doc, { close2Save: true }));
+            },
+            error: () => {}
+        });
+    }
+
+    openPlantilla(plantillaKey: string): void {
+        if (!plantillaKey) return;
+        this.router.navigate(['/config/document-templates', plantillaKey, 'edit']);
     }
 
     private reset(): void {

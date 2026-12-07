@@ -14,15 +14,20 @@ export interface UsuarioSesionErrorFilterDTO extends Partial<BasicFilterDTO> {
     ip?: string;
     fechaMin?: Date;
     fechaMax?: Date;
+    conError?: boolean;
 }
 
 export class ReporteEjecucionDTO extends BasicDTO {
     reporte: string;
+    reporteNombre?: string;
+    plantilla?: string;
     documento: string;
+    documentoNombre?: string;
     fechaInicio: Date;
     fechaFin: Date;
     error: string;
     usuario: string;
+    usuarioNombre?: string;
     url: string;
 }
 
@@ -35,6 +40,7 @@ export interface ReporteEjecucionFilterDTO extends Partial<BasicFilterDTO> {
     fechaFinMax?: Date;
     usuario?: string;
     url?: string;
+    conError?: boolean;
 }
 
 export class TransaccionErrorDTO extends BasicDTO {
@@ -42,6 +48,7 @@ export class TransaccionErrorDTO extends BasicDTO {
     fechaFin: Date;
     error: string;
     usuario: string;
+    usuarioNombre?: string;
     entrada: string;
 }
 
@@ -51,4 +58,5 @@ export interface TransaccionErrorFilterDTO extends Partial<BasicFilterDTO> {
     fechaFinMin?: Date;
     fechaFinMax?: Date;
     usuario?: string;
+    conError?: boolean;
 }
