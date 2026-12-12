@@ -992,6 +992,7 @@ export class FormComponent implements OnInit, AfterViewInit {
 
     showTrace() {
         this.dialog.open(TrazabilityComponent, {
+            maxHeight: '94vh',
             data: {
                 document: this.pedido()!.llaveTabla,
                 template: this.pedido()!.plantilla,

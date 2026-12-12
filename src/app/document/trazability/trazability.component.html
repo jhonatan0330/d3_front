@@ -1,12 +1,12 @@
 <!-- Titulo -->
 <div cdkDrag cdkDragRootElement=".cdk-overlay-pane" cdkDragHandle 
-  class="flex items-center gap-3 border-b border-slate-200 bg-white/90 p-4 shadow-sm backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/90">
+  class="flex items-center gap-2 border-b border-slate-200 bg-white/90 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-slate-700 dark:bg-slate-900/90">
   @if (plantilla?.imagen) {
   <img [src]="plantilla.imagen | imageFormat" alt=""
-    class="h-12 w-12 rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
+    class="h-9 w-9 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700" />
   } @else {
   <div
-    class="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200">
+    class="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-200">
     <mat-icon>history</mat-icon>
   </div>
   }
@@ -25,55 +25,64 @@
   </div>
 </div>
 <!-- Filtros de la trazabilidad -->
-<div class="flex w-full items-center gap-3 p-3">
+<div class="flex w-full items-center gap-2 px-3 py-2">
 
-  <button (click)="toggleDropdown()"
-    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-left text-sm font-medium text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-600 dark:hover:bg-slate-700"
-    type="button">
-    {{ textDropDown || 'Seleccionar tipos' }}
-  </button>
+  <div class="relative min-w-0 flex-1">
+    <button id="traceOptionsButton" (click)="toggleDropdown()"
+      class="flex w-full min-w-0 items-center justify-between gap-2 truncate rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm font-medium text-slate-700 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 focus:outline-none focus:ring-2 focus:ring-sky-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-600 dark:hover:bg-slate-700"
+      type="button" aria-haspopup="true" [attr.aria-expanded]="dropdownOpen()"
+      aria-controls="traceOptionsMenu">
+      <span class="truncate">{{ textDropDown || 'Seleccionar tipos' }}</span>
+      <mat-icon class="h-5! w-5! shrink-0 text-[20px]">{{ dropdownOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
 
-  <!-- Dropdown menu -->
-  @if (dropdownOpen()) {
-  <div id="dropdownBgHover"
-    class="absolute z-20 mt-12 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
-    <ul class="max-h-72 overflow-y-auto p-2 text-sm text-slate-700 dark:text-slate-200"
-      aria-labelledby="dropdownBgHoverButton">
-      @for (opt of optionsTrace; track opt) {
-      <li>
-        <label class="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-100 dark:hover:bg-slate-700">
-          <input [id]="'checkbox-item-'+opt.value" type="checkbox"
-            class="h-4 w-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500" [value]="opt.value"
-            (change)="onCheckboxChange($event)" [checked]="selectedTrace.value!.includes(opt.value)">
-          <span class="w-full text-sm font-medium text-slate-700 dark:text-slate-200">{{ opt.viewValue }}</span>
-        </label>
-      </li>
-      }
-    </ul>
+    @if (dropdownOpen()) {
+    <div id="traceOptionsMenu"
+      class="absolute left-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800"
+      aria-labelledby="traceOptionsButton">
+      <ul class="max-h-64 overflow-y-auto p-2 text-sm text-slate-700 dark:text-slate-200">
+        @for (opt of optionsTrace; track opt.value) {
+        <li>
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-slate-100 dark:hover:bg-slate-700">
+            <input [id]="'checkbox-item-'+opt.value" type="checkbox"
+              class="h-5 w-5 shrink-0 rounded border-slate-300 text-sky-600 focus:ring-sky-500" [value]="opt.value"
+              (change)="onCheckboxChange($event)" [checked]="selectedTrace.value?.includes(opt.value) ?? false">
+            <span class="flex-1 text-sm font-medium text-slate-700 dark:text-slate-200">{{ opt.viewValue }}</span>
+          </label>
+        </li>
+        }
+      </ul>
+    </div>
+    }
   </div>
-  }
 
-  <button class="btn-flat-primary px-3 py-2.5" (click)="listar(1)" [disabled]="isLoading()">
+  <button class="btn-flat-primary shrink-0 px-2.5 py-2" (click)="listar(1)" [disabled]="isLoading()">
     <mat-icon svgIcon="heroicons_outline:clock"></mat-icon>
   </button>
 </div>
 
 <!-- Lista de la trazabilidad -->
-<div class="flex max-h-[72vh] flex-col bg-slate-100/80 dark:bg-transparent">
-  <div class="overflow-x-hidden px-4 py-3">
+<div class="flex max-h-[calc(94vh-7rem)] min-h-0 flex-col bg-slate-100/80 dark:bg-transparent">
+  <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 py-2">
 
     @if (state!=='I') {
-    <div>
+    <div class="mb-3 grid gap-2 sm:grid-cols-2">
       @for (item of vouchersTemplate; track item) {
-      <div class="sm:col-span-1 flex flex-col flex-auto p-6 bg-card shadow rounded-2xl overflow-hidden">
-        <div class="text-lg font-medium tracking-tight leading-6 truncate">
-          {{(item.motivo)?item.motivo:item.texto |uppercase}}</div>
-        <button class="w-full m-1 btn-flat-accent" (click)="showVoucherAccount(item)" [disabled]="isLoading()">
+      <div class="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+        <div class="flex min-w-0 items-center gap-2">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+            <mat-icon>receipt_long</mat-icon>
+          </div>
+          <h3 class="min-w-0 flex-1 wrap-break-word text-sm font-semibold text-slate-800 dark:text-slate-100">
+            {{ (item.motivo) ? item.motivo : item.texto | uppercase }}
+          </h3>
+        </div>
+        <button class="btn-flat-accent w-full" (click)="showVoucherAccount(item)" [disabled]="isLoading()">
           <mat-icon>refresh</mat-icon>
           <span>Consultar comprobante</span>
         </button>
         @if (item.estado==='CONSULTADO') {
-        <button class="w-full m-1 btn-flat-accent" (click)="generateVoucher(item.campo)" [disabled]="isLoading()">
+        <button class="btn-flat w-full" (click)="generateVoucher(item.campo)" [disabled]="isLoading()">
           <mat-icon>add</mat-icon>
           <span>Crear comprobante</span>
         </button>
@@ -85,25 +94,34 @@
 
     @if (isLoading()) {
     <div
-      class="mb-4 rounded-2xl border border-sky-100 bg-white px-4 py-3 text-sm text-sky-700 shadow-sm dark:border-sky-900/60 dark:bg-slate-800 dark:text-sky-200">
-      <div class="flex items-center gap-2">
-        <mat-icon>sync</mat-icon>
-        <span>Cargando trazabilidad...</span>
+      class="mb-3 flex items-center gap-2 rounded-xl border border-sky-100 bg-white px-3 py-2 text-sm text-sky-800 shadow-sm dark:border-sky-900/60 dark:bg-slate-800 dark:text-sky-200">
+      <mat-icon class="animate-spin">sync</mat-icon>
+      <div>
+        <p class="font-semibold">Cargando trazabilidad</p>
+        <p class="text-xs opacity-75">Estamos obteniendo los movimientos del expediente.</p>
       </div>
     </div>
     }
 
     @if (!isLoading() && traceError()) {
     <div
-      class="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
-      No se pudo cargar la trazabilidad para este documento.
+      class="mb-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200">
+      <mat-icon class="shrink-0">error_outline</mat-icon>
+      <div>
+        <p class="font-semibold">No se pudo cargar la trazabilidad</p>
+        <p class="mt-1 text-xs opacity-80">Intenta consultar de nuevo en unos momentos.</p>
+      </div>
     </div>
     }
 
     @if (!isLoading() && !traceError() && dataProvider.length === 0) {
     <div
-      class="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-      No hay registros de trazabilidad para los filtros seleccionados.
+      class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-5 text-center shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+        <mat-icon>history</mat-icon>
+      </div>
+      <p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Sin movimientos para mostrar</p>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Prueba con otros filtros para consultar el historial.</p>
     </div>
     }
 
@@ -112,63 +130,66 @@
       <!-- Activities -->
       @for (g of dataProvider; track g; let i = $index) {
       @if (!isSameDay( g.fecha, i)) {
-      <li class="relative flex py-4">
-        <div class="relative rounded-full bg-primary px-8 py-2 text-md font-medium leading-5 text-on-primary">
+      <li class="relative flex items-center gap-2 py-2">
+        <div class="h-px flex-1 bg-linear-to-r from-transparent via-slate-300 to-slate-300 dark:via-slate-700"></div>
+        <div class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-200 bg-sky-100 px-3 py-1.5 text-xs font-semibold tracking-wide text-sky-900 shadow-sm ring-2 ring-slate-100 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200 dark:ring-slate-900">
+          <mat-icon class="h-4! w-4! text-[16px]">calendar_today</mat-icon>
           {{ getRelativeFormat(g.fecha) | titlecase}}
         </div>
+        <div class="h-px flex-1 bg-linear-to-l from-transparent via-slate-300 to-slate-300 dark:via-slate-700"></div>
       </li>
       }
       <!-- Activity -->
-      <li class="relative flex py-1">
-        <div class="absolute left-5 w-0.5 h-full -ml-px bg-gray-300 dark:bg-gray-600"></div>
+      <li class="relative flex min-w-0 py-1">
+        <div class="absolute bottom-0 left-5 top-0 w-px bg-slate-200 dark:bg-slate-700"></div>
         <div class="relative flex flex-auto">
-          <!-- Image -->
-          <ng-container>
-            @if (!g.responsableImagen) {
-            <div class=" w-10 h-10 mr-4 ">
-            </div>
-            }
+          <button type="button" (click)="onUsuarioClick(g.usuario)"
+            [attr.aria-label]="'Ver usuario ' + (g.responsable || 'sin nombre')"
+            class="relative z-10 mr-2 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-slate-100 bg-slate-200 text-xs font-semibold text-slate-600 transition hover:ring-2 hover:ring-sky-300 dark:border-slate-900 dark:bg-slate-700 dark:text-slate-200 dark:hover:ring-sky-700">
             @if (g.responsableImagen) {
-            <img class="shrink-0 w-10 h-10 mr-4 rounded-full overflow-hidden object-cover object-center"
-              [src]="g.responsableImagen" [alt]="'Activity image'">
+            <img class="h-full w-full object-cover object-center" [src]="g.responsableImagen" alt="">
+            } @else {
+            <span>{{ g.responsable ? g.responsable.charAt(0).toUpperCase() : '?' }}</span>
             }
-          </ng-container>
-          <div>
+          </button>
+          <div class="min-w-0 flex-1 wrap-anywhere">
             @switch (g.estado) {
             @case ('VALORES') {
-            <div class="flex flex-col flex-auto items-start">
-              <div
-                class="bg-white border-l-4 border-green-500 p-4 shadow rounded-md max-w-sm w-full mx-auto flex items-start gap-4">
-                <!-- Logo o ícono -->
-                <div class="shrink-0 bg-green-100 p-2 rounded-full">
-                  <!-- Icono (ej: documento check) -->
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M9 12l2 2 4-4m1-4H5a2 2 0 00-2 2v12a2 2 0 002 2h14a2 2 0 002-2V8l-6-6z" />
-                  </svg>
+            <article class="w-full rounded-xl border border-emerald-100 bg-white p-3 shadow-sm dark:border-emerald-900/50 dark:bg-slate-800">
+              <div class="mb-3 flex items-center gap-2">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <mat-icon>account_balance_wallet</mat-icon>
                 </div>
-                <!-- Información del documento -->
-                <div class="flex-1">
-                  <div class="flex justify-between items-center">
-                    <h4 class="text-gray-800 font-semibold">{{g.estadoFinal | currency}}</h4>
-                    <!--span
-                            class="bg-green-100 text-green-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">Aqui depronto va el usuario</span-->
-                  </div>
-                  <p class="text-sm text-gray-600 mt-1">Saldo: <span class="font-bold text-green-700">{{g.estadoInicial
-                      | currency}}</span>
-                  </p>
-                  <p class="text-xs text-gray-400 mt-0.5">{{ getDateFormat(g.fecha) }}</p>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Movimiento de saldo</h3>
+                  <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ getDateFormat(g.fecha) }}</p>
                 </div>
               </div>
-            </div>
+              @if (getAppliedValue(g.estadoInicial, g.estadoFinal) !== null) {
+              <div class="rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-950/30">
+                <p class="text-xs font-medium text-emerald-800 dark:text-emerald-200">Valor aplicado</p>
+                <p class="mt-0.5 wrap-break-word text-lg font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
+                  {{ getAppliedValue(g.estadoInicial, g.estadoFinal) | currency }}
+                </p>
+              </div>
+              }
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <div class="min-w-0 rounded-lg bg-slate-50 p-2 dark:bg-slate-700/50">
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Había</p>
+                  <p class="mt-1 wrap-break-word font-semibold text-slate-700 dark:text-slate-200">{{ g.estadoInicial | currency }}</p>
+                </div>
+                <div class="min-w-0 rounded-lg bg-slate-50 p-2 dark:bg-slate-700/50">
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Quedó</p>
+                  <p class="mt-1 wrap-break-word font-semibold text-slate-700 dark:text-slate-200">{{ g.estadoFinal | currency }}</p>
+                </div>
+              </div>
+            </article>
             }
             @case ('UBICACION') {
-            <div class="flex flex-col flex-auto items-start">
-              <div
-                class="flex items-start space-x-3 bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm shadow-sm max-w-md w-full">
+            <article class="w-full min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+              <div class="flex min-w-0 items-start gap-3">
                 <!-- Ícono de ubicación -->
-                <div class="text-emerald-600 mt-0.5">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -178,27 +199,27 @@
                   </svg>
                 </div>
                 <!-- Contenido -->
-                <div class="flex-1 space-y-1">
+                <div class="min-w-0 flex-1 space-y-1.5">
                   <!-- Fecha -->
-                  <div class="text-xs text-gray-500">
-                    🗓️ Fecha: <span class="text-gray-700">{{ getDateFormat(g.fecha) }}</span>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">
+                    Fecha: <time class="font-medium text-slate-700 dark:text-slate-200">{{ getDateFormat(g.fecha) }}</time>
                   </div>
                   <!-- Enlace a la ubicación -->
-                  <div class="text-xs">
-                    {{g.plantillaNombre}} - <a class="cursor-pointer text-primary"
+                  <div class="wrap-break-word text-sm text-slate-600 dark:text-slate-300">
+                    {{g.plantillaNombre}} - <a class="cursor-pointer font-medium text-teal-700 hover:underline dark:text-teal-300"
                       (click)="showTraceDocument(g.documentoModificador, g.plantilla)">{{
                       g.comentario }}</a>
                   </div>
-                </div>
               </div>
-            </div>
+              </div>
+            </article>
             }
             @case ('REPORTES') {
             <div class="flex flex-col flex-auto items-start">
               <div
-                class="flex items-start space-x-3 bg-white border border-gray-300 rounded-lg px-4 py-3 text-sm shadow-sm max-w-md w-full">
+                class="flex min-w-0 items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <!-- Icono del reporte -->
-                <div class="text-indigo-600 mt-0.5">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -206,24 +227,32 @@
                   </svg>
                 </div>
                 <!-- Contenido -->
-                <div class="flex-1 space-y-1">
-                  <div class="font-semibold text-gray-800"><span class="text-gray-900">{{ g.nombre }}</span></div>
-                  <div class="text-xs text-gray-500">
-                    👤 <span class="text-gray-700">{{ g.responsable }}</span> ·🕓 {{getDateFormat(g.fecha)}} · ⏱ {{
-                    g.estadoFinal }}
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h3 class="wrap-break-word font-semibold text-slate-800 dark:text-slate-100">{{ g.nombre || 'Reporte' }}</h3>
+                    <time class="text-xs text-slate-500 dark:text-slate-400">{{ getDateFormat(g.fecha) }}</time>
+                  </div>
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                    @if (g.responsable) {
+                    <button type="button" (click)="onUsuarioClick(g.usuario)"
+                      class="font-medium text-sky-700 hover:underline dark:text-sky-300">
+                      {{ g.responsable }}
+                    </button>
+                    }
+                    @if (g.estadoFinal) {
+                    <span class="inline-flex items-center gap-1"><mat-icon class="h-4! w-4! text-[16px]">schedule</mat-icon>{{ g.estadoFinal }}</span>
+                    }
                   </div>
                   <!-- Error si aplica -->
                   @if (g.comentario) {
-                  <div class="text-xs text-red-600 bg-red-50 border border-red-200 px-2 py-1 rounded">
-                    ⚠️ {{ g.comentario }}
-                  </div>
+                  <p class="wrap-break-word whitespace-pre-wrap rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">{{ g.comentario }}</p>
                   }
                   <!-- Enlace al adjunto -->
                   @if (g.adjunto) {
-                  <div class="text-xs">
-                    🔗 <a href="{{g.adjunto | imageFormat}}" target="_blank" class="text-indigo-600 hover:underline">Ver
-                      reporte</a>
-                  </div>
+                  <a [href]="g.adjunto | imageFormat" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70">
+                    <mat-icon class="h-5! w-5! text-[20px]">open_in_new</mat-icon>Ver reporte
+                  </a>
                   }
                 </div>
               </div>
@@ -232,9 +261,9 @@
             @case ('API') {
             <div class="flex flex-col flex-auto items-start">
               <div
-                class="flex items-center space-x-3 bg-gray-100 border border-gray-300 rounded-lg px-3 py-2 text-sm shadow-sm max-w-md">
+                class="flex min-w-0 items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 text-sm shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <!-- Ícono (puede ser un robot o engranaje) -->
-                <div class="text-blue-600">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -242,33 +271,33 @@
                   </svg>
                 </div>
                 <!-- Contenido -->
-                <div>
-                  <div class="font-semibold text-gray-700"><span class="text-gray-900">{{g.nombre}}</span>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="wrap-break-word font-semibold text-slate-800 dark:text-slate-100">{{ g.nombre || 'Integración' }}
                   </div>
-                  <div class="text-xs text-gray-500">
+                  <div class="flex flex-wrap gap-2">
                     @if (g.estadoInicial) {
-                    <span class="mr-2"><a href="{{ g.estadoInicial | imageFormat }}" target="_blank"
-                        class="cursor-pointer text-primary text-sm">📥 Input</a></span>
+                    <a [href]="g.estadoInicial | imageFormat" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/70">
+                      <mat-icon class="h-5! w-5! text-[20px]">upload</mat-icon>Entrada
+                    </a>
                     }
-                    @if (g.estadoInicial) {
-                    <span><a href="{{ g.estadoFinal | imageFormat }}" target="_blank"
-                        class="cursor-pointer text-primary text-sm">📤
-                        Output: </a></span>
+                    @if (g.estadoFinal) {
+                    <a [href]="g.estadoFinal | imageFormat" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs font-medium text-sky-700 transition hover:bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/70">
+                      <mat-icon class="h-5! w-5! text-[20px]">download</mat-icon>Salida
+                    </a>
                     }
                   </div>
                   @if (g.comentario) {
-                  <div class="mt-1 text-xs text-red-600 bg-red-50 border border-red-200 px-2 py-1 rounded">
-                    ⚠️ Error: {{ g.comentario }}
-                  </div>
+                  <p class="wrap-break-word whitespace-pre-wrap rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200">Error: {{ g.comentario }}</p>
                   }
                   @if (g.adjunto) {
-                  <div class="w-full">
+                  <div class="flex flex-wrap gap-2">
                     @for (iUrl of g.adjunto.split(';;'); track iUrl; let i = $index) {
-                    <div>
-                      <a href="{{ iUrl | imageFormat }}" target="_blank" class="cursor-pointer text-primary text-sm">
-                        Enlace # {{i + 1
-                        }}</a>
-                    </div>
+                    <a [href]="iUrl | imageFormat" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40">
+                      <mat-icon class="h-4! w-4! text-[16px]">attach_file</mat-icon>Enlace {{ i + 1 }}
+                    </a>
                     }
                   </div>
                   }
@@ -279,9 +308,9 @@
             @case ('MENSAJE') {
             <div class="flex flex-col flex-auto items-start">
               <div
-                class="bg-white border-l-4 border-blue-500 p-4 shadow rounded-md max-w-sm w-full mx-auto flex items-start gap-4">
+                class="flex min-w-0 items-start gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <!-- Ícono de correo -->
-                <div class="shrink-0 bg-blue-100 p-2 rounded-full">
+                <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -289,22 +318,30 @@
                   </svg>
                 </div>
                 <!-- Información del estado -->
-                <div class="flex-1">
-                  <div class="flex justify-between items-center">
-                    <h4 class="text-gray-800 font-semibold">{{g.comentario}}</h4>
-                    <span
-                      class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">Enviado</span>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h3 class="wrap-break-word text-sm font-semibold text-slate-800 dark:text-slate-100">{{ g.nombre || 'Mensaje' }}</h3>
+                    <time class="text-xs text-slate-500 dark:text-slate-400">{{ getDateFormat(g.fecha) }}</time>
                   </div>
-                  <p class="text-sm text-gray-600 mt-1">{{ g.nombre}}</p>
-                  <p class="text-xs text-gray-400 mt-0.5">{{ getDateFormat(g.fecha) }}</p>
+                  @if (g.responsable) {
+                  <button type="button" (click)="onUsuarioClick(g.usuario)"
+                    class="text-left text-xs font-medium text-sky-700 hover:underline dark:text-sky-300">
+                    {{ g.responsable }}
+                  </button>
+                  }
+                  @if (g.comentario) {
+                  <p class="wrap-break-word whitespace-pre-wrap rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-950/30 dark:text-blue-100">{{ g.comentario }}</p>
+                  }
+                  <span class="inline-flex rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">
+                    Enviado
+                  </span>
                   @if (g.adjunto) {
-                  <div class="w-full">
+                  <div class="flex flex-wrap gap-2">
                     @for (iUrl of g.adjunto.split(';;'); track iUrl; let i = $index) {
-                    <div>
-                      <a href="{{ iUrl | imageFormat }}" target="_blank" class="cursor-pointer text-primary text-sm">
-                        Enlace # {{i + 1
-                        }}</a>
-                    </div>
+                    <a [href]="iUrl | imageFormat" target="_blank" rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40">
+                      <mat-icon class="h-4! w-4! text-[16px]">attach_file</mat-icon>Adjunto {{ i + 1 }}
+                    </a>
                     }
                   </div>
                   }
@@ -312,84 +349,115 @@
               </div>
             </div>
             }
-            <!-- Content -->
-            @default {
-            <div class="flex flex-col flex-auto items-start">
-              <!-- Description -->
-              <ng-container>
-                <!-- Primera linea:quien y cuando -->
-                <div class="w-full text-sm">
-                  <mat-icon (click)="onUsuarioClick(g.usuario)" class="cursor-pointer text-primary !w-2 !h-2 py-1.5"
-                    svgIcon="heroicons_outline:user" style="min-width: 18px;"></mat-icon>
-                  <b>{{ g.responsable }}</b> realizo la accion de <b>{{ g.nombre }}</b>@if (g.transaccion && !g.campos)
-                  {
-                  <a (click)="showTraceField2Document(g)"><mat-icon inline="true">view_headline</mat-icon></a>
+            @case ('ERROR') {
+            <div class="flex w-full min-w-0 flex-col items-start">
+              <div class="flex w-full min-w-0 items-start gap-2 rounded-xl border border-rose-200 bg-white p-3 text-sm shadow-sm dark:border-rose-900/60 dark:bg-slate-800">
+              <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                  <mat-icon>error_outline</mat-icon>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <h3 class="wrap-break-word font-semibold text-rose-800 dark:text-rose-200">
+                      {{ g.nombre || 'Error del expediente' }}
+                    </h3>
+                    <time class="text-xs text-slate-500 dark:text-slate-400">{{ getDateFormat(g.fecha) }}</time>
+                  </div>
+                  @if (g.responsable) {
+                  <button type="button" (click)="onUsuarioClick(g.usuario)"
+                    class="mt-1 text-left text-xs font-medium text-sky-700 hover:underline dark:text-sky-300">
+                    {{ g.responsable }}
+                  </button>
+                  }
+                  @if (g.comentario) {
+                  <div class="mt-2 wrap-break-word whitespace-pre-wrap rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-100">{{ g.comentario }}</div>
                   }
                 </div>
-                <div class="w-full">
-                  <small>{{ getDateFormat(g.fecha) }}</small>
-                  @if (g.documentoModificador) {
-                  <small> - <a class="cursor-pointer text-primary"
-                      (click)="showTraceDocument(g.documentoModificador, g.plantilla)">{{
-                      g.modificadorNombre }}</a> </small>
-                  }
-                </div>
-                @if (g.estados) {
-                <div class="flex items-center w-full  mx-auto">
-                  <div class="flex-1 flex py-1 px-3">
-                    <!-- Punto e ícono -->
-                    <!--div>
-                                <div class="w-6 h-6 rounded-full z-10 border-1 border-white shadow-md bg-green-100">
-                                </div>
-                                <div class="text-xs text-center w-24">
-                                  {{ g.estadoInicial }}
-                                </div>
-                              </div-->
-                    @for (estado of g.estados; track estado; let j = $index) {
-                    @if (j!==0) {
-                    <div class="w-26 h-1 bg-gray-300 mt-2 -ml-20"></div>
-                    }
-                    <div>
-                      <div class="w-4 h-4 rounded-full z-10 border border-white shadow-md bg-green-100">
-                      </div>
-                      <div class="text-xs text-center w-24">
-                        {{ estado }}
-                      </div>
-                    </div>
-                    }
-                  </div>
-                </div>
-                }
-                <!-- Cuarta linea : comentario -->
-                @if (g.comentario) {
-                <div class="py-1 px-2 rounded-lg bg-gray-200 dark:bg-gray-800">
-                  <div class="text-sm line-clamp-3">{{g.comentario }}
-                  </div>
-                </div>
-                }
-                <!-- Sexta linea Adjuntos -->
-                @if (g.adjunto) {
-                <div class="w-full">
-                  @for (iUrl of g.adjunto.split(';;'); track iUrl; let i = $index) {
-                  <div>
-                    <a [href]="iUrl" target="_blank" class="cursor-pointer text-primary text-sm"> Enlace # {{i + 1
-                      }}</a>
-                  </div>
-                  }
-                </div>
-                }
-                <!-- Septima linea Campos nuevos -->
-                @if (g.campos) {
-                <div class="w-full">
-                  @for (iCampoOriginal of g.campos; track iCampoOriginal) {
-                  <div>
-                    <b class="text-xs">{{ iCampoOriginal.campo }} :</b><small> {{ iCampoOriginal.valorText }}</small>
-                  </div>
-                  }
-                </div>
-                }
-              </ng-container>
+              </div>
             </div>
+            }
+            @default {
+            <article class="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="flex min-w-0 items-start gap-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="wrap-break-word text-sm leading-5 text-slate-700 dark:text-slate-200">
+                      <button type="button" (click)="onUsuarioClick(g.usuario)"
+                        class="font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 transition hover:text-sky-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 dark:text-sky-300 dark:decoration-sky-700 dark:hover:text-sky-200"
+                        [attr.aria-label]="'Ver perfil de ' + (g.responsable || 'usuario')">
+                        {{ g.responsable || 'Usuario' }}
+                      </button>
+                      realizó la acción
+                      <span class="font-semibold text-slate-900 dark:text-white">{{ g.nombre }}</span>
+                      @if (g.transaccion && !g.campos && !traceFields().has(g)) {
+                      <button type="button" (click)="showTraceField2Document(g)" aria-label="Ver detalle de campos"
+                        [disabled]="traceFieldsLoading().has(g)"
+                        class="ml-1 inline-flex h-7 w-7 items-center justify-center rounded-lg text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40">
+                        @if (traceFieldsLoading().has(g)) {
+                        <mat-icon class="animate-spin">sync</mat-icon>
+                        } @else {
+                        <mat-icon inline="true">view_headline</mat-icon>
+                        }
+                      </button>
+                      }
+                    </p>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      <span class="inline-flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1 dark:bg-slate-700/50">
+                        <mat-icon class="h-4! w-4! text-[16px]">event</mat-icon>
+                        <span>Fecha:</span>
+                        <time class="font-medium text-slate-700 dark:text-slate-200">
+                          {{ getDateFormat(g.fecha) || 'Fecha no disponible' }}
+                        </time>
+                      </span>
+                      @if (g.documentoModificador) {
+                      <span aria-hidden="true">·</span>
+                      <button type="button"
+                        class="wrap-break-word text-left font-medium text-sky-700 hover:underline dark:text-sky-300"
+                        (click)="showTraceDocument(g.documentoModificador, g.plantilla)">
+                        {{ g.modificadorNombre || 'Ver documento relacionado' }}
+                      </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+                @if (g.estados.length) {
+                <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 dark:border-slate-700">
+                  @for (estado of g.estados; track $index; let j = $index) {
+                  @if (j > 0) {
+                  <span class="text-slate-400 dark:text-slate-500" aria-hidden="true">→</span>
+                  }
+                  <span class="max-w-full wrap-break-word rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                    {{ estado }}
+                  </span>
+                  }
+                </div>
+                }
+                @if (g.comentario) {
+                <p class="mt-2 wrap-break-word whitespace-pre-wrap rounded-lg bg-slate-50 px-2.5 py-1.5 text-sm leading-5 text-slate-700 dark:bg-slate-700/50 dark:text-slate-200">
+                  {{ g.comentario }}
+                </p>
+                }
+                @if (g.adjunto) {
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  @for (iUrl of g.adjunto.split(';;'); track iUrl; let i = $index) {
+                  <a [href]="iUrl" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40">
+                    <mat-icon class="h-4! w-4! text-[16px]">attach_file</mat-icon>Enlace {{ i + 1 }}
+                  </a>
+                  }
+                </div>
+                }
+                @if (traceFields().get(g) ?? g.campos; as campos) {
+                @if (campos.length) {
+                <dl class="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-100 bg-slate-50 px-2.5 dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800/70">
+                  @for (campo of campos; track campo) {
+                  <div class="grid min-w-0 gap-1 py-1.5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-2">
+                    <dt class="wrap-break-word text-xs font-semibold text-slate-600 dark:text-slate-300">{{ campo.campo }}</dt>
+                    <dd class="wrap-break-word whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200">{{ campo.valorText }}</dd>
+                  </div>
+                  }
+                </dl>
+                }
+                }
+            </article>
             }
             }
           </div>

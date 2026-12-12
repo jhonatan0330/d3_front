@@ -180,24 +180,6 @@ export class IndicatorCardComponent {
     return `${((safeIndex + 0.5) / metrics.length) * 100}%`;
   }
 
-  protected progressWidth(): string {
-    const metric = this.resolveMetric();
-    const value = Number(this.resultado()?.value ?? 0);
-    const lower = typeof metric?.valorInferior === 'number' ? metric.valorInferior : null;
-    const upper = typeof metric?.valorSuperior === 'number' ? metric.valorSuperior : null;
-
-    if (lower === null || upper === null) {
-      return metric ? '72%' : '0%';
-    }
-
-    if (upper <= lower) {
-      return metric ? '72%' : '0%';
-    }
-
-    const ratio = ((value - lower) / (upper - lower)) * 100;
-    return `${Math.min(Math.max(ratio, 10), 100)}%`;
-  }
-
   protected resolveValueSuffix(): string {
     const property = this.indicador().propiedades?.find((item) => item.key === 'valorDespues');
     if (!property || property.valor === null || property.valor === undefined) {
@@ -275,7 +257,6 @@ export class IndicatorCardComponent {
   }
 
   protected openResultMapRange(): void {
-    const result = this.resultado();
     if (!this.indicador().llaveTabla) return;
 
     this.dialog.open(ResultMapRangeComponent, {

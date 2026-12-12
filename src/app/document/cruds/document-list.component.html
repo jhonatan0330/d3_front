@@ -25,14 +25,17 @@
           <mat-icon>refresh</mat-icon>
         </button>
         @if (plantilla()) {
+        @if (viewMode() === 'grid-view') {
         <button matTooltip="Vista de lista" (click)="viewMode.set('list-view')"
-          [class.btn-icon-accent]="viewMode() === 'list-view'" class="m-1 btn-icon">
+          class="m-1 btn-icon">
           <mat-icon>format_list_bulleted</mat-icon>
         </button>
+        } @else {
         <button matTooltip="Vista de tarjetas" (click)="viewMode.set('grid-view')"
-          [class.btn-icon-accent]="viewMode() === 'grid-view'" class="m-1 btn-icon">
+          class="m-1 btn-icon">
           <mat-icon>apps</mat-icon>
         </button>
+        }
         }
         @if (!embedded() && !drawerOpened() && hasCreatePermission()) {
         <button matTooltip="Crear" (click)="createRequested.emit()" class="m-1 btn-icon">

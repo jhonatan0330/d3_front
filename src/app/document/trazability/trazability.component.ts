@@ -54,6 +54,8 @@ export class TrazabilityComponent implements OnInit {
 
   dataProvider: DocumentoRelacionGestorDTO[] = []; // Conjunto de documentos a visualizar
   traceError = signal(false);
+  traceFields = signal(new Map<DocumentoRelacionGestorDTO, PedidoVentaCaracteristicaDTO[]>());
+  traceFieldsLoading = signal(new Set<DocumentoRelacionGestorDTO>());
 
   optionsTrace: OptionTrace[] = [
     { value: '1', viewValue: 'Documentos' },
@@ -64,7 +66,8 @@ export class TrazabilityComponent implements OnInit {
     { value: '6', viewValue: 'Reportes' },
     { value: '7', viewValue: 'APIs' },
     { value: '8', viewValue: 'Ubicacion' },
-    { value: '9', viewValue: 'Comprobantes' }
+    { value: '9', viewValue: 'Comprobantes' },
+    { value: '10', viewValue: 'Errores' }
   ];
 
   selectedTrace = new FormControl(['1']);
@@ -86,24 +89,24 @@ export class TrazabilityComponent implements OnInit {
 
   onCheckboxChange(event: Event) {
     const checkbox = event.target as HTMLInputElement;
-    const value = checkbox.value;
-    const selected = this.selectedTrace.value as string[];
-
-    if (checkbox.checked) {
-      this.selectedTrace.setValue([...selected, value]);
-    } else {
-      this.selectedTrace.setValue(selected.filter(v => v !== value));
-    }
-    if (this.selectedTrace.value!.find((item) => item === '0')) {
-      this.textDropDown = 'Todos';
-    } else {
-      this.textDropDown = '';
-      for (const opt of this.optionsTrace) {
-        if (this.selectedTrace.value!.find((item) => item === opt.value)) { this.textDropDown += (opt.viewValue + ','); };
-      }
-      this.textDropDown = this.textDropDown.slice(0, -1); // Eliminar la última coma
-    }
+    const selected = this.selectedTrace.value ?? [];
+    const updated = checkbox.checked
+      ? [...selected, checkbox.value]
+      : selected.filter((value) => value !== checkbox.value);
+    this.setTraceSelection(updated);
     this.listar(1);
+  }
+
+  private setTraceSelection(values: string[]) {
+    const selected = [...new Set(values.filter((value) =>
+      this.optionsTrace.some((option) => option.value === value)
+    ))];
+    this.selectedTrace.setValue(selected);
+
+    const selectedOptions = this.optionsTrace.filter((option) => selected.includes(option.value));
+    this.textDropDown = selectedOptions.length === this.optionsTrace.length
+      ? `Todos (${this.optionsTrace.length})`
+      : selectedOptions.map((option) => option.viewValue).join(', ') || 'Seleccionar tipos';
   }
 
   ngOnInit(): void {
@@ -162,9 +165,12 @@ export class TrazabilityComponent implements OnInit {
           case "9"://comprobantes
             initialOptions.push(this.optionsTrace[8].value);
             break;
+          case "10"://errores
+            initialOptions.push(this.optionsTrace[9].value);
+            break;
         }
       }
-      this.selectedTrace.setValue(initialOptions);
+      this.setTraceSelection(initialOptions);
     }
     this.listar(1);
   }
@@ -175,7 +181,28 @@ export class TrazabilityComponent implements OnInit {
     if (Number.isNaN(date.getTime())) {
       return '';
     }
-    return date.toLocaleString();
+    return date.toLocaleString('es-CO', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    });
+  }
+
+  getAppliedValue(initialValue: string, finalValue: string): number | null {
+    if (!initialValue || !finalValue) {
+      return null;
+    }
+
+    const initial = Number(initialValue);
+    const final = Number(finalValue);
+    if (!Number.isFinite(initial) || !Number.isFinite(final)) {
+      return null;
+    }
+
+    return Math.abs(initial - final);
   }
 
   listar(_pagina: number) {
@@ -195,15 +222,18 @@ export class TrazabilityComponent implements OnInit {
     const api: string = this.selectedTrace.value!.find((item) => item === this.optionsTrace[6].value) ? '1' : '0';
     const loc: string = this.selectedTrace.value!.find((item) => item === this.optionsTrace[7].value) ? '1' : '0';
     const cct: string = this.selectedTrace.value!.find((item) => item === this.optionsTrace[8].value) ? '1' : '0';
-    entity.estado = doc + asg + msj + inv + val + rep + api + loc + cct;
+    const err: string = this.selectedTrace.value!.find((item) => item === this.optionsTrace[9].value) ? '1' : '0';
+    entity.estado = doc + asg + msj + inv + val + rep + api + loc + cct + err;
     // if (this.selectedTrace.value.find((item) => item === this.optionsTrace[0].value)) { entity.estado = '1111111111'; }
 
     if (_pagina === 1) {
       this.dataProvider = [];
+      this.traceFields.set(new Map());
+      this.traceFieldsLoading.set(new Set());
       this.isEnd.set(false);
       this.traceError.set(false);
     }
-    if (entity.estado === '000000000') {
+    if (entity.estado === '0000000000') {
       this.isEnd.set(true);
       return;
     }
@@ -263,12 +293,31 @@ export class TrazabilityComponent implements OnInit {
   }
 
   showTraceField2Document(_gestor: DocumentoRelacionGestorDTO) {
-    this._traceService.getTraceFields(_gestor.documentoPrincipal, _gestor.transaccion).subscribe({
-      next: (_dataResult: PedidoVentaCaracteristicaDTO[]) => {
-        _gestor.campos = _dataResult;
-      },
-      error: () => { }
-    });
+    if (this.traceFields().has(_gestor) || this.traceFieldsLoading().has(_gestor)) {
+      return;
+    }
+
+    this.traceFieldsLoading.update((loading) => new Set(loading).add(_gestor));
+    this._traceService.getTraceFields(_gestor.documentoPrincipal, _gestor.transaccion)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (_dataResult: PedidoVentaCaracteristicaDTO[]) => {
+          this.traceFields.update((fields) => new Map(fields).set(_gestor, _dataResult ?? []));
+          this.traceFieldsLoading.update((loading) => {
+            const updated = new Set(loading);
+            updated.delete(_gestor);
+            return updated;
+          });
+        },
+        error: () => {
+          this.traceFieldsLoading.update((loading) => {
+            const updated = new Set(loading);
+            updated.delete(_gestor);
+            return updated;
+          });
+          this.notificationCenter.error('Trazabilidad', 'No se pudieron cargar los campos del movimiento.');
+        }
+      });
   }
 
   showTraceDocument(_id: string, _template: string) {
