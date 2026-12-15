@@ -158,6 +158,13 @@ export class FormComponent implements OnInit, AfterViewInit {
 
     styleSizePop = '';
 
+    selectedDocumentCount(): number {
+        return this.dynamicControls.reduce(
+            (total, control) => total + (control.data?.expedientes?.length ?? 0),
+            0
+        );
+    }
+
     ngOnInit(): void {
 
         // Validaciones para evitar null

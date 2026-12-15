@@ -100,6 +100,11 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
   isLoadingList = signal(false);
   isEndList = signal(true);
   dataProvider: PedidoVentaDTO[]; // Conjunto de documentos a visualizar
+  mobileProcessTab: 'search' | 'selected' = 'search';
+
+  get hasSearchPane(): boolean {
+    return Boolean((this.data?.expedientes || this.dataProvider) && (this.isEnabled || this.herencia));
+  }
 
   showFilterState = false;
   fCheckActivo: FormControl; // Check que indica si se filtra por los activos

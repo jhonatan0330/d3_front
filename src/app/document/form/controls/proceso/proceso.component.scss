@@ -1,3 +1,19 @@
 tr.mat-row {
     height: 24px !important;
 }
+
+.mobile-pane-hidden {
+    display: none;
+}
+
+.process-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 22%)), 1fr));
+    gap: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+    .mobile-pane-hidden {
+        display: block;
+    }
+}
