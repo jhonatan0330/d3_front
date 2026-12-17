@@ -157,346 +157,55 @@
       <label
       class="items-center font-medium tracking-wide text-red-500 text-xs mt-1 ml-1">{{errorMessage}}</label>
     }
-    <!-- Campos multiples -->
     @if (tipoMultiple) {
-      <div class="pb-1" [style.display]="(isInvisible || isSectionInvisible) ? 'none': 'block'">
-        <!-- Titulo y boton buscar -->
-        @if (!isLoading()) {
-          <div>
-            <div class="flex justify-between items-center w-full mb-1 gap-1">
-            <button type="button" (click)="procesarCampo(transformPVCtoFilter(data))"
-              class="relative w-full btn-flat-accent">
+      <app-proceso-multiple
+        [data]="data"
+        [structure]="structure"
+        [acciones]="acciones"
+        [formIsEnabled]="formIsEnabled"
+        [dataProvider]="dataProvider"
+        [isEnabled]="isEnabled"
+        [isLoading]="isLoading()"
+        [isInvisible]="isInvisible"
+        [isSectionInvisible]="isSectionInvisible"
+        [herencia]="!!herencia"
+        [readQR]="readQR"
+        [scannerEnabled]="scannerEnabled"
+        [labelSearch]="labelSearch"
+        [titulo]="titulo"
+        [isLoadingList]="isLoadingList()"
+        [isEndList]="isEndList()"
+        [hasSearchPane]="hasSearchPane"
+        [fControlCantidadPagina]="fControlCantidadPagina"
+        [cantidadPaginaOpciones]="cantidadPaginaOpciones"
+        [fControlDateStart]="fControlDateStart"
+        [fControlDateEnd]="fControlDateEnd"
+        [fControlCheck]="fControlCheck"
+        [fControlSearch]="fControlSearch"
+        [fCheckActivo]="fCheckActivo"
+        [fCheckInactivo]="fCheckInactivo"
+        [fCheckFinalizado]="fCheckFinalizado"
+        (processFieldRequested)="procesarCampo(transformPVCtoFilter(data))"
+        (createActionRequested)="createNewDocument($event.template, $event.property)"
+        (createMenuRequested)="sendCreate($event.dropdown, $event.event)"
+        (openRequested)="openDialog($event)"
+        (addRequested)="agregarProceso($event)"
+        (removeRequested)="retirarProceso($event)"
+        (searchRequested)="listar($event)"
+        (addVisibleRequested)="agregarTodos()"
+        (toggleScannerRequested)="toogleScanner()"
+        (scanSucceeded)="onCodeResult($event)"
+        (loadMoreRequested)="listar(pagina)" />
+    }
+    @if (!tipoMultiple && herencia) {
+      <div class="pb-1">
+        <div class="text-center">
+          @if (!isLoading()) {
+            <button type="button" (click)="procesarCampo(transformPVCtoFilter(data))" class="w-full btn-flat-accent">
               {{ structure.nombre | titlecase }}
-              @if (data.valorText) {
-                <span class="absolute -top-2 -right-2 min-w-5 h-5 px-1.5 rounded-full bg-primary text-on-primary text-xs flex items-center justify-center">{{ data.valorText }}</span>
-              }
             </button>
-              @if (acciones && formIsEnabled && data.expedientes) {
-                <app-dropdown #createMenuExpediente="appDropdown">
-                  <button type="button" class="btn-flat-accent" trigger aria-label="Crear expediente"
-                    (click)="sendCreate(createMenuExpediente, $event)">
-                    <mat-icon aria-hidden="true">add</mat-icon>
-                  </button>
-                  @for (item of acciones; track item) {
-                    <app-dropdown-item (clicked)="createNewDocument(item.valor, item.llaveTabla)">
-                      Crear {{ item.texto | titlecase }}
-                    </app-dropdown-item>
-                  }
-                </app-dropdown>
-              }
-            </div>
-            @if (data.valorNumero && data.valorNumero !== 0) {
-              <span
-              class="text-28 font-weight-bold mat-color-primary w-full text-center">{{ titulo }}</span>
-            }
-          </div>
-        }
-        @if (hasSearchPane) {
-          <div class="mb-2 grid grid-cols-2 gap-2 lg:hidden" role="group" aria-label="Vista de pedidos">
-            <button type="button" class="w-full" [class.btn-flat-primary]="mobileProcessTab === 'search'"
-              [class.btn-flat]="mobileProcessTab !== 'search'" [attr.aria-pressed]="mobileProcessTab === 'search'"
-              (click)="mobileProcessTab = 'search'">
-              Buscar
-            </button>
-            <button type="button" class="w-full flex items-center justify-center gap-2"
-              [class.btn-flat-primary]="mobileProcessTab === 'selected'" [class.btn-flat]="mobileProcessTab !== 'selected'"
-              [attr.aria-pressed]="mobileProcessTab === 'selected'" (click)="mobileProcessTab = 'selected'">
-              Seleccionados
-              <span class="min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-xs text-on-primary">
-                {{ data.expedientes?.length ?? 0 }}
-              </span>
-            </button>
-          </div>
-        }
-        <div class="grid grid-cols-1 gap-3" [ngClass]="hasSearchPane ? 'lg:grid-cols-2' : ''">
-          @if (hasSearchPane) {
-            <section class="min-w-0 rounded border border-gray-200 p-2 dark:border-gray-700"
-              [class.mobile-pane-hidden]="mobileProcessTab !== 'search'">
-              <h3 class="mb-2 text-sm font-semibold">Resultados de búsqueda</h3>
-              <!-- Buscador de expedientes -->
-              <div>
-          <div class="my-2 flex w-full flex-wrap items-start justify-start gap-3 rounded border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-900">
-            <!-- Cantidad de registros -->
-            <div class="pr-1">
-              <span class="block px-1 pb-1 text-sm">Registros por página</span>
-              <select [formControl]="fControlCantidadPagina" aria-label="Cantidad de registros por página"
-                title="Cantidad de registros por página"
-                class="block w-24 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100">
-                @for (opcion of cantidadPaginaOpciones; track opcion) {
-                  <option [ngValue]="opcion">{{ opcion }}</option>
-                }
-              </select>
-            </div>
-            <!-- Fechas -->
-            @if (fControlCheck && !fControlCheck.value) {
-              <div class="pr-1">
-                <mat-form-field>
-                  <mat-label>Escoge una fecha</mat-label>
-                  <mat-date-range-input [rangePicker]="picker">
-                    <input matStartDate placeholder="Fecha inicial" [formControl]="fControlDateStart" />
-                    <input matEndDate placeholder="Fecha final" [formControl]="fControlDateEnd" />
-                  </mat-date-range-input>
-                  <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-                  <mat-date-range-picker #picker></mat-date-range-picker>
-                </mat-form-field>
-              </div>
-            }
-            <!-- Texto de filtro -->
-            <div class="pr-1 sm:flex">
-              <input class="px-2" type="checkbox" [formControl]="fControlCheck" /><span class="px-2">Codigo Exacto</span>
-              <mat-form-field>
-                <input matInput type="text" placeholder="Coloca un texto y presiona enter" name="fControlSearch"
-                  [formControl]="fControlSearch" autocomplete="off" (keyup.enter)="listar(1)" />
-                  <button type="button" matSuffix (click)="fControlSearch.setValue('')" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">
-                    <mat-icon svgIcon="heroicons_outline:x-circle" aria-hidden="true"></mat-icon>
-                  </button>
-                </mat-form-field>
-              </div>
-              <div class="pr-1">
-                <!-- Boton filtrar -->
-                <button type="button" (click)="listar(1)" class="ml-1 btn-raised" aria-label="Buscar expedientes" title="Buscar expedientes">
-                  <mat-icon aria-hidden="true">refresh</mat-icon>
-                </button>
-                <!-- Create copiado de arriba
-                <button class="btn-raised" matSuffix [matMenuTriggerFor]="clickHoverMenuMultiple"
-                  *ngIf="acciones && !proceso && (isEnabled || herencia)" #clickHoverMenuTrigger="matMenuTrigger"
-                  (click)="sendCreate()">
-                  <mat-icon>add_circle</mat-icon>
-                </button>
-                <mat-menu #clickHoverMenuMultiple="matMenu">
-                  <button mat-menu-item (click)="createNewDocument(item.valor)" *ngFor="let item of acciones">
-                    Crear {{ item.texto | titlecase }}
-                  </button>
-                </mat-menu>-->
-                <!-- Boton codigo QR-->
-                @if (isEnabled && readQR) {
-                  <button type="button" (click)="toogleScanner()" class="ml-1 btn-raised" aria-label="Leer código QR" title="Leer código QR">
-                    <mat-icon aria-hidden="true">camera_enhance</mat-icon>
-                  </button>
-                }
-                <!-- Boton Agregar todos-->
-                @if (isEnabled && dataProvider && dataProvider.length && !herencia) {
-                  <button type="button" (click)="agregarTodos()" class="ml-1 btn-raised inline-flex items-center gap-1" [attr.aria-label]="'Agregar todos los pedidos visibles: ' + dataProvider.length" [title]="'Agregar todos los pedidos visibles: ' + dataProvider.length">
-                    <mat-icon aria-hidden="true">add</mat-icon>
-                    <span>Agregar visibles ({{ dataProvider.length }})</span>
-                  </button>
-                }
-                <!-- Boton Agregar todos-->
-                <button type="button" (click)="showFilterState = !showFilterState" class="ml-1 btn-raised" [attr.aria-expanded]="showFilterState" aria-label="Mostrar filtros por estado" title="Mostrar filtros por estado">
-                  <mat-icon aria-hidden="true">filter_alt</mat-icon>
-                </button>
-              </div>
-            </div>
-            @if (showFilterState) {
-              <div>
-                <input class="px-2" type="checkbox" [formControl]="fCheckActivo" /><span class="px-2">Activos</span>
-                <input class="px-2" type="checkbox" [formControl]="fCheckFinalizado" /><span class="px-2">Finalizados</span>
-                <input class="px-2" type="checkbox" [formControl]="fCheckInactivo" /><span class="px-2">Inactivo</span>
-              </div>
-            }
-            @if (labelSearch) {
-              <div class="w-full text-center">
-                <span class="text-28 font-weight-bold mat-color-primary ">{{ labelSearch }}</span>
-              </div>
-            }
-            @defer (when scannerEnabled) {
-              @if (scannerEnabled) {
-                <div class="w-full">
-                  <app-barcode-scanner (scanSuccess)="onCodeResult($event)"></app-barcode-scanner>
-                </div>
-              }
-            }
-            @if (!data.expedientes?.length && dataProvider?.length && !herencia) {
-              <div class="w-full rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-                role="status">
-                Aún no has agregado pedidos. Pulsa <strong>Agregar</strong> en cada tarjeta o
-                <strong>Agregar todos</strong> para incluirlos en la carga.
-              </div>
-            }
-            <!-- Resultado de la busqueda -->
-            <div class="process-card-grid">
-              @for (iDocument of dataProvider; track iDocument) {
-                <div class="min-w-0">
-                  <div class="card p-0 rounded h-full">
-                    <div class="p-1 rounded">
-                      <div class="flex items-center">
-                        @if (iDocument.imagen && !!iDocument.imagen.trim()) {
-                        <div class="w-16 p-1">
-                          <button type="button" class="block w-full border-0 bg-transparent p-0" (click)="openDialog(iDocument)" aria-label="Abrir {{ iDocument.nombre }}" title="Abrir {{ iDocument.nombre }}">
-                            <img [src]="iDocument.imagen | imageFormat" alt="" class="h-12 w-full object-cover" />
-                          </button>
-                        </div>
-                      }
-                        <div class="w-full p-1 rounded" [style.backgroundColor]="getColor(iDocument.estadoExpediente)"
-                          [style.color]="getColorFont(iDocument.estadoExpediente)">
-                          <button type="button" class="block w-full border-0 bg-transparent p-0 text-left text-current focus-visible:outline " (click)="openDialog(iDocument)" aria-label="Abrir {{ iDocument.nombre }}" title="Abrir {{ iDocument.nombre }}">
-                            <span class="text-sm line-clamp-4 leading-none">{{ iDocument.nombre }}</span>
-                          </button>
-                          @if (iDocument.descripcion) {
-                            <button type="button" class="block w-full border-0 bg-transparent p-0 text-left text-current focus-visible:outline" (click)="openDialog(iDocument)" aria-label="Abrir {{ iDocument.nombre }}" title="Abrir {{ iDocument.nombre }}">
-                              <span class="">{{ iDocument.descripcion }}</span>
-                            </button>
-                          }
-                        </div>
-                        @if (!herencia) {
-                          <button type="button" class="btn-flat-secondary ml-1 inline-flex items-center gap-1 whitespace-nowrap" (click)="agregarProceso(iDocument)" [attr.aria-label]="'Agregar ' + iDocument.nombre" [title]="'Agregar ' + iDocument.nombre">
-                            <mat-icon aria-hidden="true">add</mat-icon>
-                            <span>Agregar</span>
-                          </button>
-                        }
-                      </div>
-                      <!-- <mat-divider></mat-divider> -->
-                      <div class="flex">
-                        <div class="text-sm">{{ iDocument.fecha | date }}</div>
-                        <div class="text-sm mx-1 text-right">{{ iDocument.estadoNombre }}</div>
-                      </div>
-                      @if (iDocument.dinero) {
-                        <div class="flex justify-between">
-                          @if (iDocument.dinero.valorTotal !== iDocument.dinero.saldo && 0 !== iDocument.dinero.saldo) {
-                            <div class="text-sm line-clamp-1"
-                              >
-                              {{iDocument.dinero.saldo | number}}
-                            </div>
-                          }
-                          <div>{{ iDocument.dinero.valorTotal | number }}</div>
-                        </div>
-                      }
-                    </div>
-                    <div class="p-1">
-                      @if (iDocument.caracteristicas && iDocument.caracteristicas.length !== 0) {
-                        <div class="w-full">
-                          @for (f of iDocument.caracteristicas; track f) {
-                            <div class="flex justify-between">
-                              <small class="font-extralight line-clamp-1">{{ f.campoDTO.nombre }}</small>
-                              @if (f.valorText) {
-                                <div class="text-right text-sm line-clamp-1">
-                                  {{ f.valorText }}
-                                </div>
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              }
-              @if (!isLoadingList() && !isEndList()) {
-                <button type="button" (click)="listar(pagina)" class="w-full btn-flat-accent">
-                  <mat-icon aria-hidden="true">refresh</mat-icon> Más resultados {{ labelSearch }}
-                </button>
-              }
-            </div>
-            @if (isLoadingList()) {
-              <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
-                <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
-              </div>
-            }
-          </div>
-            </section>
-          }
-          @if (isEnabled || data.expedientes?.length) {
-            <section class="min-w-0 rounded border border-gray-200 p-2 dark:border-gray-700"
-              [class.mobile-pane-hidden]="hasSearchPane && mobileProcessTab !== 'selected'">
-              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
-                role="status" aria-live="polite">
-                <h3 class="m-0 text-sm font-semibold">Pedidos seleccionados</h3>
-                <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold dark:bg-emerald-900">
-                  {{ data.expedientes?.length ?? 0 }}
-                </span>
-              </div>
-              @if (data.expedientes?.length) {
-                <div class="process-card-grid">
-                @for (d of data.expedientes; track d.llaveTabla) {
-                  <div class="min-w-0">
-                    <div class="card p-0 rounded h-full border border-gray-300 bg-emerald-50/30 dark:border-gray-700 dark:bg-emerald-950/10">
-                      <div class="p-1 rounded mb-0">
-                        <div class="flex items-center gap-1">
-                          @if (d.imagen && !!d.imagen.trim()) {
-                            <div class="w-16 p-1">
-                              <button type="button" class="block w-full border-0 bg-transparent p-0" (click)="openDialog(d)" aria-label="Abrir {{ d.nombre }}" title="Abrir {{ d.nombre }}">
-                                <img [src]="d.imagen | imageFormat" alt="" class="h-12 w-full object-cover" />
-                              </button>
-                            </div>
-                          }
-                          <div class="min-w-0 flex-1 p-1 rounded" [style.backgroundColor]="getColor(d.estadoExpediente)"
-                            [style.color]="getColorFont(d.estadoExpediente)">
-                            <button type="button" class="block w-full border-0 bg-transparent p-0 text-left text-current focus-visible:outline" (click)="openDialog(d)" aria-label="Abrir {{ d.nombre }}" title="Abrir {{ d.nombre }}">
-                              <span class="text-sm line-clamp-4 leading-none">{{ d.nombre }}</span>
-                            </button>
-                            @if (d.descripcion) {
-                              <button type="button" class="block w-full border-0 bg-transparent p-0 text-left text-current focus-visible:outline" (click)="openDialog(d)" aria-label="Abrir {{ d.nombre }}" title="Abrir {{ d.nombre }}">
-                                <span class="text-md">{{ d.descripcion }}</span>
-                              </button>
-                            }
-                          </div>
-                          @if (isEnabled) {
-                            <button type="button" class="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900 dark:text-emerald-100" (click)="retirarProceso(d)" [attr.aria-label]="'Retirar ' + d.nombre" [title]="'Retirar ' + d.nombre">
-                              <mat-icon class="!h-4 !w-4 !text-base" aria-hidden="true">check_circle</mat-icon>
-                              <span>Seleccionado</span>
-                              <mat-icon class="!h-4 !w-4 !text-base" aria-hidden="true">close</mat-icon>
-                            </button>
-                          } @else {
-                            <span class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900 dark:text-emerald-100">
-                              <mat-icon class="!h-4 !w-4 !text-base" aria-hidden="true">check_circle</mat-icon>
-                              Seleccionado
-                            </span>
-                          }
-                        </div>
-                        <div class="text-sm flex justify-between">
-                          <div>{{ d.fecha | date }}</div>
-                          <div>{{ d.estadoNombre }}</div>
-                        </div>
-                        @if (d.dinero) {
-                          <div class="flex justify-between">
-                            @if (d.dinero.valorCampo && 0!== d.dinero.valorCampo && 0!== d.dinero.valorTotal) {
-                              <div><small class="text-sm">Valor incluido: </small>{{ d.dinero.valorCampo | number }}</div>
-                            }
-                            @if (d.dinero.valorTotal !== d.dinero.saldo && 0 !== d.dinero.saldo) {
-                              <div><small class="text-sm">Saldo: </small>{{ d.dinero.saldo | number }}</div>
-                            }
-                            <div><small class="text-sm">Valor Total: </small>{{ d.dinero.valorTotal | number }}</div>
-                          </div>
-                        }
-                      </div>
-                      <div class="p-1">
-                        @if (d.caracteristicas && d.caracteristicas.length !== 0) {
-                          <div>
-                            @for (f of d.caracteristicas; track f.llaveTabla || $index) {
-                              @if (f.valorText) {
-                                <div class="flex justify-between">
-                                  <small class="font-extralight line-clamp-1">{{ f.campoDTO.nombre }}</small>
-                                  <div class="text-right text-sm line-clamp-1">{{ f.valorText }}</div>
-                                </div>
-                              }
-                            }
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  </div>
-                }
-              </div>
-              } @else if (isEnabled) {
-                <div class="rounded border border-dashed border-gray-300 px-3 py-6 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
-                  Aún no hay pedidos seleccionados. Agrégalos desde el panel de búsqueda.
-                </div>
-              }
-            </section>
           }
         </div>
-        @if (!tipoMultiple && herencia) {
-          <div class="pb-1">
-            <!-- Titulo y boton buscar -->
-            <div class="text-center">
-              @if (!isLoading()) {
-                <button type="button" (click)="procesarCampo(transformPVCtoFilter(data))"
-                  class="w-full btn-flat-accent">
-                  {{ structure.nombre | titlecase }}
-                </button>
-              }
-            </div>
-          </div>
-        }
       </div>
     }
+  </div>

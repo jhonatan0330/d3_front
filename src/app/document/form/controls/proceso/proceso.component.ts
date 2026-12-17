@@ -26,11 +26,10 @@ import { SharedIdResponse } from 'app/shared/api-types';
 import { MatFormField, MatLabel, MatPrefix, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/material/autocomplete';
-import { NgClass, DecimalPipe, TitleCasePipe, DatePipe } from '@angular/common';
+import { NgClass, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
-import { MatDateRangeInput, MatStartDate, MatEndDate, MatDatepickerToggle, MatDateRangePicker } from '@angular/material/datepicker';
+import { ProcesoMultipleComponent } from './proceso-multiple.component';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
-import { DropdownItemComponent } from 'app/shared/components/dropdown/dropdown-item/dropdown-item.component';
 import { ImageFormatPipe } from 'app/shared/local-image';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { DocumentActionMenuComponent } from '../shared/document-action-menu/document-action-menu.component';
@@ -45,7 +44,7 @@ import { BarcodeScannerComponent } from '../shared/barcode-scanner/barcode-scann
   templateUrl: './proceso.component.html',
   styleUrls: ['./proceso.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, MatDateRangeInput, MatStartDate, MatEndDate, MatDatepickerToggle, MatDateRangePicker, DecimalPipe, TitleCasePipe, DatePipe, ImageFormatPipe, DropdownComponent, DropdownItemComponent, DocumentActionMenuComponent, BarcodeScannerComponent]
+  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, DecimalPipe, TitleCasePipe, ImageFormatPipe, DocumentActionMenuComponent, BarcodeScannerComponent, ProcesoMultipleComponent]
 })
 export class ProcesoComponent extends BaseComponent implements OnInit {
   private templateService = inject(TemplateService);
@@ -100,13 +99,11 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
   isLoadingList = signal(false);
   isEndList = signal(true);
   dataProvider: PedidoVentaDTO[]; // Conjunto de documentos a visualizar
-  mobileProcessTab: 'search' | 'selected' = 'search';
 
   get hasSearchPane(): boolean {
     return Boolean((this.data?.expedientes || this.dataProvider) && (this.isEnabled || this.herencia));
   }
 
-  showFilterState = false;
   fCheckActivo: FormControl; // Check que indica si se filtra por los activos
   fCheckInactivo: FormControl; // Check que indica si se debe filtrar por los inactivos
   fCheckFinalizado: FormControl; // Check que indica si se debe filtrar por los finalizados
@@ -1578,15 +1575,6 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
         },
       });
   }
-  // Para la interfaz
-  getColor(pEstado: string): string {
-    return this.templateService.getColor(pEstado)!;
-  }
-
-  getColorFont(pEstado: string) {
-    return this.templateService.getColorFont(pEstado);
-  }
-
   // Para scanner
 
   onCodeResult(resultString: string) {
