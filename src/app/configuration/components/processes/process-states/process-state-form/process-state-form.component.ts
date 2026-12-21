@@ -11,11 +11,12 @@ import { PropertyPanelComponent } from '../../../shared/property-panel/property-
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { PROCESO_ESTADO_TIPO_LABELS, PROCESO_ESTADO_DOCUMENTO_LABELS } from '../process-state-list/process-state-list.component';
 import { ProcessChildDialogData } from '../../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-process-state-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatSelectModule, MatFormFieldModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatSelectModule, MatFormFieldModule, DialogDragHandleDirective],
     templateUrl: './process-state-form.component.html',
 })
 export class ProcessStateFormComponent implements OnInit {

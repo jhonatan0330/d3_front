@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+
+.process-diagram-v1 {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 480px;
+  padding: 18px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.diagram-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.diagram-version {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.diagram-header h2 {
+  margin: 3px 0 0;
+  color: #163347;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.diagram-header p,
+.diagram-hint {
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.close-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d7e2e1;
+  border-radius: 7px;
+  color: #345363;
+  background: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.close-button:hover,
+.close-button:focus-visible {
+  background: #edf6f4;
+  outline: 2px solid #89c5bb;
+}
+
+.diagram-hint {
+  margin: 0 0 10px;
+}
+
+bpm-canvas {
+  flex: 1;
+  min-height: 0;
+}
+
+.diagram-status {
+  display: flex;
+  flex: 1;
+  min-height: 240px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #536b74;
+  text-align: center;
+}
+
+.error-state p {
+  max-width: 520px;
+  margin: 0;
+}
+
+.loading-track {
+  display: block;
+  width: min(360px, 70%);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e2e8f0;
+}
+
+.loading-track span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #147d78;
+  animation: loading 1s ease-in-out infinite alternate;
+}
+
+@keyframes loading {
+  to {
+    transform: translateX(140%);
+  }
+}
+
+@media (max-width: 640px) {
+  .process-diagram-v1 {
+    padding: 12px;
+  }
+
+  .diagram-header h2 {
+    font-size: 17px;
+  }
+}

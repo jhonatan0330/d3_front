@@ -9,11 +9,12 @@ import { FormatoCampoSimboloEnum, DocumentoPlantillaCaracteristicaEnum } from 'a
 import { DocumentTemplateService } from 'app/configuration/configuracion.api';
 import { PropertyPanelComponent } from '../../../shared/property-panel/property-panel.component';
 import { TemplateChildDialogData } from '../../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-document-template-field-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './document-template-field-form.component.html',
 })
 export class DocumentTemplateFieldFormComponent implements OnInit {

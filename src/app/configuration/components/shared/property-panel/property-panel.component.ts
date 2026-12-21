@@ -8,6 +8,7 @@ import { PropertyLookupService } from 'app/configuration/property-lookup.service
 import { PropertyModalComponent } from '../property-modal/property-modal.component';
 import { PropertyHistoryComponent } from '../property-history/property-history.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { DialogDragHandleDirective } from '../dialog-drag-handle.directive';
 
 interface PropertyPanelData {
     campoKey: string;
@@ -19,7 +20,7 @@ interface PropertyPanelData {
 @Component({
     selector: 'app-property-panel',
     standalone: true,
-    imports: [CommonModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './property-panel.component.html',
 })
 export class PropertyPanelComponent implements OnInit {

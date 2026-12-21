@@ -6,11 +6,12 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule, MatDialog } from '@angu
 import { MatIconModule } from '@angular/material/icon';
 import { IndicatorTargetDTO } from 'app/accounting/domain/IndicatorTargetDTO';
 import { IndicatorConfigService } from 'app/configuration/configuracion.api';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
   selector: 'app-indicator-target-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
   templateUrl: './indicator-target-form.component.html'
 })
 export class IndicatorTargetFormComponent implements OnInit {

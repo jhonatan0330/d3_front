@@ -341,9 +341,9 @@ export class WebServiceEjecucionDTO extends BasicDTO {
     salida: string;
     error: string;
     masivo: string;
-    extracciones: string;
     textoRespuesta: string;
     sincrona: string;
+    ejecucionOrigen: string;
 }
 
 export class WebServiceEjecucionFilterDTO extends BasicFilterDTO {
@@ -361,6 +361,7 @@ export class WebServiceEjecucionFilterDTO extends BasicFilterDTO {
     masivo: string;
     textoRespuesta: string;
     sincrona: string;
+    ejecucionOrigen?: string;
     conError?: boolean;
 }
 

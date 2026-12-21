@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { WebServiceDTO, WebServiceEjecucionDTO } from 'app/document/document.types';
 import { WebServiceConfigService } from 'app/configuration/configuracion.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 interface ExecuteDialogData {
     webService: WebServiceDTO;
@@ -14,7 +15,7 @@ interface ExecuteDialogData {
 @Component({
     selector: 'app-web-service-execute-dialog',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './web-service-execute-dialog.component.html'
 })
 export class WebServiceExecuteDialogComponent implements OnInit {

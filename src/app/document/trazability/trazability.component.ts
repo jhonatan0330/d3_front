@@ -36,6 +36,7 @@ interface OptionTrace {
   imports: [CdkDrag, CdkDragHandle, MatIcon, UpperCasePipe, TitleCasePipe, CurrencyPipe, ImageFormatPipe]
 })
 export class TrazabilityComponent implements OnInit {
+  readonly defaultAvatarImage = 'assets/images/avatar-default.svg';
   data = inject(MAT_DIALOG_DATA);
   dialogRef = inject<MatDialogRef<TrazabilityComponent>>(MatDialogRef);
   private _traceService = inject(DocumentApi);
@@ -428,6 +429,17 @@ export class TrazabilityComponent implements OnInit {
   onUsuarioClick(pUsuario): void {
     this.dialog.open(ContactsDetailsComponent, { maxHeight: '90vh', data: { key: pUsuario } })
       .afterClosed().subscribe({ error: () => { } });
+  }
+
+  onTraceImageError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (image.dataset['fallbackApplied'] === 'true') {
+      image.style.display = 'none';
+      return;
+    }
+
+    image.dataset['fallbackApplied'] = 'true';
+    image.src = this.defaultAvatarImage;
   }
 
 

@@ -15,6 +15,7 @@ import { ProcessFormComponent } from '../process-form/process-form.component';
 import { PropertyPanelComponent } from '../../shared/property-panel/property-panel.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { BpmDiagramComponent } from '../../bpm-diagram/bpm-diagram.component';
+import { ProcessDiagramV1Component } from '../process-diagram-v1/process-diagram-v1.component';
 
 interface TreeNode {
     proceso: ProcesoDTO;
@@ -179,6 +180,43 @@ export class ProcessListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     openTransitions(process: ProcesoDTO): void {
         // Navegar a transiciones - se implementará en el routing
+    }
+
+    openDiagramV1(process: ProcesoDTO): void {
+        this.dialog.open(ProcessDiagramV1Component, {
+            data: {
+                processId: process.llaveTabla,
+                processName: process.nombre,
+                processCode: process.codigo,
+            },
+            width: '96vw',
+            maxWidth: '96vw',
+            height: '90vh',
+            maxHeight: '90vh',
+        });
+    }
+
+    openDiagramV2(process: ProcesoDTO): void {
+        void import('../process-diagram-v2/process-diagram-v2.component')
+            .then(({ ProcessDiagramV2Component }) => {
+                this.dialog.open(ProcessDiagramV2Component, {
+                    data: {
+                        processId: process.llaveTabla,
+                        processName: process.nombre,
+                        processCode: process.codigo,
+                    },
+                    width: '96vw',
+                    maxWidth: '96vw',
+                    height: '90vh',
+                    maxHeight: '90vh',
+                });
+            })
+            .catch(() => {
+                this.notificationCenter.error(
+                    'No se pudo abrir el diagrama V2',
+                    'Actualiza la página e inténtalo nuevamente.',
+                );
+            });
     }
 
     openProperties(item: ProcesoDTO): void {

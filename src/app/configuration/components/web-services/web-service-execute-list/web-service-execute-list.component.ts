@@ -11,6 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { WebServiceEjecucionDTO, WebServiceEjecucionFilterDTO, PedidoVentaFilterDTO } from 'app/document/document.types';
 import { WebServiceConfigService } from 'app/configuration/configuracion.api';
 import { DocumentApi } from 'app/document/document.api';
+import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { FormComponent } from 'app/document/form/form.component';
 import { documentFormDialogConfig } from 'app/document/form/document-form.dialog';
 import { ImageFormatPipe } from 'app/shared/local-image';
@@ -34,6 +35,7 @@ import { ImageFormatPipe } from 'app/shared/local-image';
 export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, OnDestroy {
     private service = inject(WebServiceConfigService);
     private documentApi = inject(DocumentApi);
+    private notificationCenter = inject(NotificationCenterService);
     private dialog = inject(MatDialog);
     @ViewChild('loadMoreExec') loadMoreExecRef!: ElementRef<HTMLDivElement>;
     private execObserver?: IntersectionObserver;
@@ -45,7 +47,7 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
     execCurrentPage = signal(0);
     execHasMore = signal(true);
     execFilter: WebServiceEjecucionFilterDTO = { servicio: '', usuario: '', fechaEjecucionMin: undefined, fechaEjecucionMax: undefined, documento: '', modificador: '', transaccion: '', entrada: '', salida: '', masivo: '', textoRespuesta: '', sincrona: '', conError: false, paginacionRegistroInicial: 0, paginacionRegistroFinal: 25, filtroParametro: '', llaveTabla: '', estado: 'A' };
-    execDisplayedColumns = ['servicio', 'usuario', 'fechaEjecucion', 'documentoNombre', 'entrada', 'salida', 'error', 'sincrona'];
+    execDisplayedColumns = ['servicio', 'usuario', 'fechaEjecucion', 'documentoNombre', 'entrada', 'salida', 'error', 'sincrona', 'acciones'];
 
     datesValid(): boolean {
         return !!(this.execFilter.fechaEjecucionMin && this.execFilter.fechaEjecucionMax);
@@ -101,6 +103,29 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
     }
 
     onExecFilterChange(): void { this.reload(); }
+
+    retryExecution(exec: WebServiceEjecucionDTO): void {
+        this.notificationCenter.fire({
+            title: '¿Reenviar API?',
+            text: 'Se creará una nueva ejecución con los parámetros de esta ejecución fallida.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, reenviar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            this.service.retryExecution(exec.llaveTabla).subscribe({
+                next: () => {
+                    this.notificationCenter.fire('Éxito', 'API reenviado correctamente', 'success');
+                    this.reload();
+                },
+                error: (err) => {
+                    const message = err?.error?.message || err?.error || 'No se pudo reenviar el API';
+                    this.notificationCenter.fire('Error', message, 'error');
+                }
+            });
+        });
+    }
 
     openDocumento(exec: WebServiceEjecucionDTO): void {
         if (!exec.documento) return;

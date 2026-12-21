@@ -19,6 +19,7 @@ import { ImageUploaderComponent } from 'app/upload/components/image-uploader/ima
 import { ImageFormatPipe, formatImageUrl } from 'app/shared/local-image';
 import { LocalStoreService } from 'app/shared/local-store.service';
 import { LayoutService } from 'app/layout/layout.service';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-organization-home-form',
@@ -30,6 +31,7 @@ import { LayoutService } from 'app/layout/layout.service';
         MatIconModule,
         ImageUploaderComponent,
         ImageFormatPipe,
+        DialogDragHandleDirective,
     ],
     templateUrl: './organization-home-form.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,

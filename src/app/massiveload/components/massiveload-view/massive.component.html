@@ -1,19 +1,90 @@
-<div class="flex flex-col w-full min-w-0 overflow-hidden">
-  <header class="border-b bg-card px-4 py-5 sm:px-8">
-    <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4">
+@if (isMinimized()) {
+  <section class="w-full rounded-lg bg-card p-4 shadow-xl" aria-label="Carga masiva en progreso" aria-live="polite">
+    <header class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <p class="text-sm font-semibold uppercase text-secondary">Carga masiva</p>
-        <h1 class="mt-1 truncate text-2xl font-bold leading-tight sm:text-3xl">
-          {{ plantilla()?.nombre }}
-        </h1>
+        <p class="text-sm font-semibold uppercase text-secondary">Carga masiva en progreso</p>
+        <h2 class="truncate font-semibold">{{ plantilla()?.nombre }}</h2>
       </div>
-      <button class="btn-raised shrink-0" [disabled]="isProcessing()" (click)="newMassiveLoad()">
-        <mat-icon>restart_alt</mat-icon>
-        <span class="hidden sm:inline">Nueva carga</span>
-        <span class="sm:hidden">Reiniciar</span>
-      </button>
-    </div>
-  </header>
+      <div class="flex shrink-0 items-center gap-1">
+        @if (isBatchActive()) {
+          <button type="button" class="btn-icon" [attr.aria-label]="isPaused() ? 'Reanudar carga' : 'Pausar carga'"
+            [disabled]="isStopping()" (click)="isPaused() ? resumeLoad() : pauseLoad()">
+            <mat-icon>{{ isPaused() ? 'play_arrow' : 'pause' }}</mat-icon>
+          </button>
+          <button type="button" class="btn-icon" aria-label="Detener carga" [disabled]="isStopping()" (click)="stopLoad()">
+            <mat-icon>stop</mat-icon>
+          </button>
+        }
+        <button type="button" class="btn-icon" aria-label="Restaurar carga masiva" (click)="restoreDialog()">
+          <mat-icon>open_in_full</mat-icon>
+        </button>
+      </div>
+    </header>
+    @if (progressTotal()) {
+      <div class="mt-3 flex justify-between text-sm">
+        <span>
+          @if (isStopping()) {
+            Deteniendo carga...
+          } @else if (isPaused() && isProcessing()) {
+            Pausando al finalizar el registro actual...
+          } @else if (isPaused()) {
+            Carga pausada
+          } @else {
+            Procesando registros
+          }
+        </span>
+        <span>{{ progressCount() }} / {{ progressTotal() }} ({{ progressPercentage() }}%)</span>
+      </div>
+      <div class="mt-2 h-2 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-700"
+        role="progressbar" aria-label="Avance de carga masiva" [attr.aria-valuenow]="progressPercentage()"
+        aria-valuemin="0" aria-valuemax="100">
+        <div class="h-full rounded bg-primary transition-[width]" [style.width.%]="progressPercentage()"></div>
+      </div>
+    } @else {
+      <p class="mt-3 text-sm">Preparando carga masiva...</p>
+      <div class="mt-2 h-2 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-700">
+        <div class="h-full w-2/5 animate-pulse rounded bg-primary"></div>
+      </div>
+    }
+  </section>
+} @else {
+  <div class="flex flex-col w-full min-w-0 overflow-hidden" [ngClass]="dialogRef ? 'max-h-[90vh] overflow-y-auto' : ''">
+    <header class="border-b bg-card px-4 py-5 sm:px-8">
+      <div class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold uppercase text-secondary">Carga masiva</p>
+          <h1 class="mt-1 truncate text-2xl font-bold leading-tight sm:text-3xl">
+            {{ plantilla()?.nombre }}
+          </h1>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <button class="btn-raised" [disabled]="isBatchActive()" (click)="newMassiveLoad()">
+            <mat-icon>restart_alt</mat-icon>
+            <span class="hidden sm:inline">Nueva carga</span>
+            <span class="sm:hidden">Reiniciar</span>
+          </button>
+          @if (isBatchActive()) {
+            <button type="button" class="btn-icon" [attr.aria-label]="isPaused() ? 'Reanudar carga' : 'Pausar carga'"
+              [disabled]="isStopping()" (click)="isPaused() ? resumeLoad() : pauseLoad()">
+              <mat-icon>{{ isPaused() ? 'play_arrow' : 'pause' }}</mat-icon>
+            </button>
+            <button type="button" class="btn-icon" aria-label="Detener carga" [disabled]="isStopping()" (click)="stopLoad()">
+              <mat-icon>stop</mat-icon>
+            </button>
+          }
+          @if (dialogRef && isBusy()) {
+            <button type="button" class="btn-icon" aria-label="Minimizar carga masiva" (click)="minimizeDialog()">
+              <mat-icon>minimize</mat-icon>
+            </button>
+          }
+          @if (dialogRef && !isBusy()) {
+            <button type="button" class="btn-icon" aria-label="Cerrar carga masiva" (click)="dialogRef.close()">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </div>
+      </div>
+    </header>
 
   <main class="mx-auto flex w-full max-w-7xl flex-col gap-5 p-4 sm:gap-6 sm:p-8">
     <section class="border-b border-gray-200 pb-6 dark:border-gray-700" aria-labelledby="step-one-title">
@@ -191,4 +262,6 @@
         </div>
       </section>
     }
-  </main>
+    </main>
+  </div>
+}

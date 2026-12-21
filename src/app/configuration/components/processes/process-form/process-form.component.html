@@ -1,6 +1,6 @@
 
     <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg max-w-5xl w-full max-h-[95vh] overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+      <div configurationDialogDragHandle class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
         <h2 class="text-xl font-bold">{{ data?.id ? 'Editar Proceso' : 'Nuevo Proceso' }}</h2>
         <button type="button" class="btn-icon" (click)="dialogRef.close()"><mat-icon>close</mat-icon></button>
       </div>
@@ -72,7 +72,9 @@
         </mat-tab-group>
 
         <div class="flex justify-end gap-3 p-4 border-t border-gray-200 dark:border-gray-700">
-          <button type="button" class="btn-flat" (click)="openPropiedades()" [disabled]="!process.llaveTabla"><mat-icon>tune</mat-icon> Propiedades</button>
+          @if (process.llaveTabla) {
+            <button type="button" class="btn-flat" (click)="openPropiedades()"><mat-icon>tune</mat-icon> Propiedades</button>
+          }
           <button type="button" class="btn-flat" (click)="dialogRef.close()">Cancelar</button>
           <button type="submit" class="btn-flat-primary" [disabled]="cargando || !form.valid">{{ cargando ? 'Guardando...' : (data?.id ? 'Actualizar' : 'Crear') }}</button>
         </div>

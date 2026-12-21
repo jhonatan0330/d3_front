@@ -56,6 +56,10 @@
                 <app-dropdown>
                   <button type="button" class="btn-icon" trigger
                     aria-label="Acciones"><mat-icon>more_vert</mat-icon></button>
+                  <app-dropdown-item (clicked)="openDiagramV1(element)"><mat-icon class="text-base">account_tree</mat-icon>
+                    Ver diagrama V1</app-dropdown-item>
+                  <app-dropdown-item (clicked)="openDiagramV2(element)"><mat-icon class="text-base">hub</mat-icon>
+                    Ver diagrama V2</app-dropdown-item>
                   <app-dropdown-item (clicked)="openForm(element)"><mat-icon class="text-base">edit</mat-icon>
                     Editar</app-dropdown-item>
                   <app-dropdown-item (clicked)="openProperties(element)"><mat-icon class="text-base">tune</mat-icon>

@@ -6,6 +6,7 @@ import { PropiedadDTO } from 'app/shared/shared.domain';
 import { PropertyService } from 'app/configuration/configuracion.api';
 import { PropertyModalComponent } from '../property-modal/property-modal.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { DialogDragHandleDirective } from '../dialog-drag-handle.directive';
 
 interface PropertyHistoryData {
     campoKey: string;
@@ -16,7 +17,7 @@ interface PropertyHistoryData {
 @Component({
     selector: 'app-property-history',
     standalone: true,
-    imports: [CommonModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './property-history.component.html',
 })
 export class PropertyHistoryComponent implements OnInit {

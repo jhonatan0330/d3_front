@@ -14,6 +14,7 @@ import { NotificationCenterService } from 'app/notification/business/notificatio
 import { ProcessStateFormComponent } from '../../process-states/process-state-form/process-state-form.component';
 import { DocumentTemplateFormComponent } from '../../../document-templates/document-template-form/document-template-form.component';
 import { ProcessChildDialogData } from '../../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-process-transition-form',
@@ -21,6 +22,7 @@ import { ProcessChildDialogData } from '../../../shared/dialog-data';
     imports: [
         CommonModule, FormsModule, MatDialogModule, MatIconModule,
         ProcessSelectorComponent, StateSelectorComponent, TemplateSelectorComponent,
+        DialogDragHandleDirective,
     ],
     templateUrl: './process-transition-form.component.html',
 })

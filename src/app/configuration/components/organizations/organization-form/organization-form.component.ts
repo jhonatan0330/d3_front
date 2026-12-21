@@ -9,11 +9,12 @@ import { PropertyPanelComponent } from '../../shared/property-panel/property-pan
 import { ImageUploaderComponent } from 'app/upload/components/image-uploader/image-uploader.component';
 import { MatIconModule } from '@angular/material/icon';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-organization-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ImageUploaderComponent],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ImageUploaderComponent, DialogDragHandleDirective],
     templateUrl: './organization-form.component.html',
 })
 export class OrganizationFormComponent implements OnInit {

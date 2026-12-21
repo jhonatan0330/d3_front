@@ -13,11 +13,12 @@ import { ProcessTransitionListComponent } from '../process-transitions/process-t
 import { ProcessStateListComponent } from '../process-states/process-state-list/process-state-list.component';
 import { ImageUploaderComponent } from 'app/upload/components/image-uploader/image-uploader.component';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-process-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatTabsModule, MatIconModule, ProcessSelectorComponent, ProcessTransitionListComponent, ProcessStateListComponent, ImageUploaderComponent],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatTabsModule, MatIconModule, ProcessSelectorComponent, ProcessTransitionListComponent, ProcessStateListComponent, ImageUploaderComponent, DialogDragHandleDirective],
     templateUrl: './process-form.component.html',
 })
 export class ProcessFormComponent implements OnInit {

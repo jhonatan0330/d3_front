@@ -16,11 +16,12 @@ import { DocumentTemplateFieldListComponent } from '../document-template-fields/
 import { DocumentTemplateReportListComponent } from '../document-template-reports/document-template-report-list/document-template-report-list.component';
 import { forkJoin } from 'rxjs';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-document-template-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatTabsModule, MatIconModule, MatTableModule, ProcessSelectorComponent, ImageUploaderComponent, DocumentTemplateFieldListComponent, DocumentTemplateReportListComponent],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatTabsModule, MatIconModule, MatTableModule, ProcessSelectorComponent, ImageUploaderComponent, DocumentTemplateFieldListComponent, DocumentTemplateReportListComponent, DialogDragHandleDirective],
     templateUrl: './document-template-form.component.html',
 })
 export class DocumentTemplateFormComponent implements OnInit {
@@ -131,6 +132,34 @@ export class DocumentTemplateFormComponent implements OnInit {
             error: () => {
                 this.cargando = false;
             }
+        });
+    }
+
+    duplicateTemplate(): void {
+        if (!this.template.llaveTabla) return;
+
+        this.notificationCenter.fire({
+            title: '¿Duplicar plantilla?',
+            text: 'Se creará una copia con los mismos campos y reportes.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, duplicar',
+            cancelButtonText: 'Cancelar',
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+
+            this.cargando = true;
+            this.service.duplicateTemplate(this.template.llaveTabla).subscribe({
+                next: (duplicatedTemplate) => {
+                    this.cargando = false;
+                    this.notificationCenter.fire('Duplicado', 'Plantilla duplicada correctamente', 'success')
+                        .then(() => this.dialogRef.close(duplicatedTemplate));
+                },
+                error: () => {
+                    this.cargando = false;
+                    this.notificationCenter.fire('Error', 'No fue posible duplicar la plantilla', 'error');
+                },
+            });
         });
     }
 }

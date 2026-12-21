@@ -452,6 +452,12 @@ export class WebServiceConfigService {
         );
     }
 
+    retryExecution(executionKey: string): Observable<WebServiceEjecucionDTO> {
+        return this.http.post<WebServiceEjecucionDTO>(
+            this.ls.getUrlAccess(`${this.baseUrl}/executions/${executionKey}/retry`), {}
+        );
+    }
+
     getExecutionsByWebService(webServiceKey: string): Observable<WebServiceEjecucionDTO[]> {
         return this.http.post<WebServiceEjecucionDTO[]>(
             this.ls.getUrlAccess(`${this.baseUrl}/${webServiceKey}/executions`), { estado: 'A' }

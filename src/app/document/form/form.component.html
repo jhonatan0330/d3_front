@@ -1,6 +1,7 @@
 <!-- Titulo  [style]="styleSizePop"-->
-<div cdkDrag cdkDragRootElement=".cdk-overlay-pane" cdkDragHandle class="flex px-4 py-2 shadow-md"
-  [style]="styleSizePop" [style.color]="colorFont()" [style.backgroundColor]="color()">
+<div cdkDrag cdkDragRootElement=".cdk-overlay-pane" cdkDragHandle [cdkDragDisabled]="isPage"
+  class="flex px-4 py-2 shadow-md" [style]="isPage ? '' : styleSizePop"
+  [style.color]="colorFont()" [style.backgroundColor]="color()">
   <img src="{{ (pedido()?.imagen ?? '') | imageFormat }}" alt="" class="pr-1 max-h-12 h-fit" />
   <!-- Texto del titulo -->
   <div class="w-full">
@@ -24,11 +25,11 @@
           <mat-icon [style.color]="colorFont()" svgIcon="heroicons_outline:clock"></mat-icon>
         </a>
       }
-      @if (!fullScreen()) {
+      @if (!isPage && !fullScreen()) {
         <mat-icon class="h-6 cursor-pointer" (click)="toogleScreen()"
         [style.color]="colorFont()">fullscreen</mat-icon>
       }
-      @if (fullScreen()) {
+      @if (!isPage && fullScreen()) {
         <mat-icon class="h-6 cursor-pointer" (click)="toogleScreen()"
         [style.color]="colorFont()">fullscreen_exit</mat-icon>
       }
@@ -71,13 +72,19 @@
 <div>
   <!-- Boton Cerrar -->
   <div>
-    <mat-icon class="h-6 cursor-pointer" (click)="dialogRef.close(false)"
+    <mat-icon class="h-6 cursor-pointer" (click)="closeForm(false)"
     [style.color]="colorFont()">exit_to_app</mat-icon>
   </div>
   <div>
     <app-dropdown>
       <mat-icon class="h-6 cursor-pointer" trigger
         [style.color]="colorFont()">menu</mat-icon>
+      @if (!isPage) {
+        <app-dropdown-item (clicked)="toogleScreen()">
+          <mat-icon>{{ fullScreen() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+          {{ fullScreen() ? 'Restaurar tamaño' : 'Usar pantalla completa' }}
+        </app-dropdown-item>
+      }
       <!-- Boton Cambiar estado -->
       @if (canChangeState()) {
         <app-dropdown-item (clicked)="showChangeState()">
@@ -147,7 +154,9 @@
 </div>
 </div>
 <!-- -->
-<div class="flex flex-col bg-white dark:bg-gray-900 max-h-[70vh]">
+<div class="flex flex-col bg-white dark:bg-gray-900" [class.flex-1]="isPage || fullScreen()"
+  [class.min-h-0]="isPage || fullScreen()"
+  [style.max-height]="isPage || fullScreen() ? 'none' : '70vh'">
   <!-- Overlay con spinner -->
   @if (submitted()) {
     <div class="absolute inset-0 bg-white/70 z-10 flex items-center justify-center">
@@ -161,7 +170,8 @@
       </div>
     </div>
   }
-  <div class="px-4 overflow-x-hidden">
+  <div class="px-4 overflow-x-hidden" [class.flex-1]="isPage || fullScreen()"
+    [class.min-h-0]="isPage || fullScreen()" [class.overflow-y-auto]="isPage || fullScreen()">
     <!-- Cambiar estado del documento -->
     @if (isChangeState()) {
       <div class="card p-2">

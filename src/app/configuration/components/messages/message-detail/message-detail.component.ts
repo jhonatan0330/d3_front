@@ -4,11 +4,12 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MensajeDTO } from 'app/document/document.types';
 import { AttachmentViewerComponent } from '../../shared/attachment-viewer/attachment-viewer.component';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-message-detail',
     standalone: true,
-    imports: [CommonModule, MatDialogModule, MatIconModule, AttachmentViewerComponent],
+    imports: [CommonModule, MatDialogModule, MatIconModule, AttachmentViewerComponent, DialogDragHandleDirective],
     templateUrl: './message-detail.component.html'
 })
 export class MessageDetailComponent implements OnInit {

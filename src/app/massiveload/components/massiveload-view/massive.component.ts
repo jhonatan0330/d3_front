@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject, DestroyRef, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject, DestroyRef, CUSTOM_ELEMENTS_SCHEMA, computed, effect, signal } from '@angular/core';
 import {
   DocumentMessage,
   DocumentoPlantillaCaracteristicaDTO,
@@ -16,11 +16,11 @@ import { PropiedadDTO } from 'app/shared/shared.domain';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatTableDataSource, MatTable, MatColumnDef, MatHeaderCellDef, MatHeaderCell, MatCellDef, MatCell, MatHeaderRowDef, MatHeaderRow, MatRowDef, MatRow } from '@angular/material/table';
-import { MatDialog } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { LoadLineDTO } from '../../domain/LoadLineDTO';
 import { MatIcon } from '@angular/material/icon';
 import { FormsModule } from '@angular/forms';
-import { NgClass } from '@angular/common';
+import { DOCUMENT, NgClass } from '@angular/common';
 import { UploadService } from 'app/upload/upload.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { LocalStoreService } from 'app/shared/local-store.service';
@@ -45,6 +45,10 @@ export class MassiveComponent implements OnInit {
   private api = inject(DocumentApi);
   private uploadApi = inject(UploadService);
   private dialog = inject(MatDialog);
+  private readonly document = inject(DOCUMENT);
+  readonly dialogData = inject<{ templateId: string } | null>(MAT_DIALOG_DATA, { optional: true });
+  readonly dialogRef = inject<MatDialogRef<MassiveComponent> | null>(MatDialogRef, { optional: true });
+  readonly isMinimized = signal(false);
   private destroyRef = inject(DestroyRef);
   private ls = inject(LocalStoreService);
   private fileHandler = inject(FileHandlerService);
@@ -53,9 +57,10 @@ export class MassiveComponent implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
-      if (this.pendingSaveTimeout) {
+      if (this.pendingSaveTimeout !== null) {
         clearTimeout(this.pendingSaveTimeout);
       }
+      this.setBackgroundInteractive(false);
     });
   }
 
@@ -75,6 +80,16 @@ export class MassiveComponent implements OnInit {
   isLoading = signal(false);
   isValidate = signal(false);
   isProcessing = signal(false);
+  isBatchActive = signal(false);
+  isBusy = computed(() => this.isLoading() || this.isProcessing() || this.isBatchActive());
+  isPaused = signal(false);
+  isStopping = signal(false);
+  progressCount = signal(0);
+  progressTotal = signal(0);
+  progressPercentage = computed(() => {
+    const total = this.progressTotal();
+    return total ? Math.min(100, Math.round((this.progressCount() / total) * 100)) : 0;
+  });
   isUpdate = false;
 
   camposConsultar: DocumentoPlantillaCaracteristicaDTO[];
@@ -95,26 +110,54 @@ export class MassiveComponent implements OnInit {
   pause: boolean = false;
 
   files: FileList;
+  private pausedContinuation: (() => void) | null = null;
+
+  private readonly processingDialogEffect = effect(() => {
+    if (!this.dialogRef) {
+      return;
+    }
+
+    const isBusy = this.isBusy();
+    this.dialogRef.disableClose = isBusy;
+    if (!isBusy && this.isMinimized()) {
+      this.restoreDialog();
+    }
+  });
 
   ngOnInit(): void {
-    this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params: Params) => {
-      this.plantillaId = params.template;
-      if (this.plantillaId) {
-        this.plantilla.set(this.templateService.getTemplate(
-          this.plantillaId
-        )!);
-        this.startForm();
-      } else {
-        this.router.navigate(['/main']);
-      }
-    });
-    this.dialog.closeAll();
+    if (this.dialogData?.templateId) {
+      this.plantillaId = this.dialogData.templateId;
+      this.loadTemplate();
+    } else {
+      this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params: Params) => {
+        this.plantillaId = params.template;
+        this.loadTemplate();
+      });
+    }
+    if (!this.dialogRef) {
+      this.dialog.closeAll();
+    }
     this.fTiempoEspera  = 0;
+  }
+
+  private loadTemplate(): void {
+    if (this.plantillaId) {
+      this.plantilla.set(this.templateService.getTemplate(this.plantillaId)!);
+      this.startForm();
+    } else if (this.dialogRef) {
+      this.dialogRef.close();
+    } else {
+      this.router.navigate(['/main']);
+    }
   }
 
   startForm() {
     if (!this.plantilla()) {
-      this.router.navigate(['/main']);
+      if (this.dialogRef) {
+        this.dialogRef.close();
+      } else {
+        this.router.navigate(['/main']);
+      }
     } else {
       // Obtener Variables
       this.canMassive = !PlantillaHelper.isEmpty(
@@ -550,13 +593,31 @@ export class MassiveComponent implements OnInit {
 
   //////////////////////////INICIA LA CARGA MASIVA//////////////////////
   startLoad() {
+    if (this.isBatchActive()) {
+      return;
+    }
+
     this.inicio = new Date();
+    this.progressCount.set(0);
+    this.progressTotal.set(this.documentosGenerados().length);
+    this.isPaused.set(false);
+    this.isStopping.set(false);
+    this.isBatchActive.set(true);
+    if (this.dialogRef) {
+      this.dialogRef.disableClose = true;
+      this.minimizeDialog();
+    }
     this.isProcessing.set(true);
     this.procesarDocumentos();
   }
 
   procesarDocumentos() {
+    if (this.stopOrPauseBeforeNext()) {
+      return;
+    }
+
     if (this.cantidadProcesada < this.documentosGenerados().length + 1) {
+      this.progressCount.set(Math.min(this.cantidadProcesada, this.progressTotal()));
       let detalle =
         'PROCESANDO DOCUMENTO # ' +
         (this.cantidadProcesada + this.failedDocuments().length).toString()
@@ -591,11 +652,19 @@ export class MassiveComponent implements OnInit {
                     this.uploadApi.subirArchivo(this.files[j]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
                       next: (value) => {
                         iCampo.valorText = value.url;
-                        this.procesarDocumentos();
+                        this.continueBatch(() => this.procesarDocumentos());
                         this.isProcessing.set(false);
                       },
                       error: () => {
-                        this.isProcessing.set(false);
+                        if (this.isBatchActive()) {
+                          this.notificationCenter.error(
+                            'Error al subir archivo',
+                            'No fue posible subir un archivo adjunto. La carga se detuvo.'
+                          );
+                          this.finishBatch(true);
+                        } else {
+                          this.isProcessing.set(false);
+                        }
                       }
                     });
                     return;
@@ -631,6 +700,7 @@ export class MassiveComponent implements OnInit {
           });
         }
         this.pendingSaveTimeout = setTimeout(() => {
+          this.pendingSaveTimeout = null;
           this.api
             .saveByMassive(this.currentPedido, Date.now().toString())
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -643,11 +713,17 @@ export class MassiveComponent implements OnInit {
                   } else {
                     this.documentosGenerados.update(docs => { docs[this.cantidadProcesada - 2].status = 'SAVE OK'; docs[this.cantidadProcesada - 2].documentId = value.llaveTabla; docs[this.cantidadProcesada - 2].documentName = value.nombre; return docs; });
                   }
-                  this.procesaMultiple(
+                  this.continueBatch(() => this.procesaMultiple(
                     value,
                     (this.cantidadProcesada - 1).toString()
-                  );
+                  ));
                   // this.procesarDocumentos();
+                } else {
+                  this.notificationCenter.error(
+                    'Carga masiva detenida',
+                    'No se recibió respuesta al guardar el registro actual.'
+                  );
+                  this.finishBatch(true);
                 }
               },
               error: (err: any) => {
@@ -659,9 +735,12 @@ export class MassiveComponent implements OnInit {
                   this.failedDocuments.update(failed => [...failed, this.currentPedido]);
                   this.documentosGenerados.update(docs => docs.slice(1));
                   this.cantidadProcesada = this.cantidadProcesada - 1;
-                  if(this.skipSelected){
-                    this.procesarDocumentos();
+                  if (this.isStopping()) {
+                    this.finishBatch(true);
+                  } else if(this.skipSelected){
+                    this.continueBatch(() => this.procesarDocumentos());
                   }else{
+                    this.isProcessing.set(true);
                     this.notificationCenter.fire({
                       title: 'Se ha presentado un error, ' + err + ' continuamos?',
                       text: err,
@@ -672,10 +751,11 @@ export class MassiveComponent implements OnInit {
                       confirmButtonText: 'Si, quiero continuar!',
                       cancelButtonText: 'No, Paremos',
                     }).then((result) => {
+                      this.isProcessing.set(false);
                       if (result.isConfirmed) {
-                        this.procesarDocumentos();
+                        this.continueBatch(() => this.procesarDocumentos());
                       } else {
-                        this.isProcessing.set(false);
+                        this.finishBatch(true);
                       }
                     });
                   }
@@ -689,13 +769,143 @@ export class MassiveComponent implements OnInit {
       this.lblProcesar.set(detalle);
       this.cantidadProcesada++;
     } else {
+      this.progressCount.set(this.progressTotal());
       this.notificationCenter.fire('Carga masiva completa', '', 'success');
-      this.isProcessing.set(false);
-      this.isValidate.set(false);
+      this.finishBatch();
     }
   }
 
+  pauseLoad(): void {
+    if (!this.isBatchActive() || this.isPaused() || this.isStopping()) {
+      return;
+    }
+
+    this.isPaused.set(true);
+    if (this.pendingSaveTimeout !== null) {
+      clearTimeout(this.pendingSaveTimeout);
+      this.pendingSaveTimeout = null;
+      this.notificationCenter.close();
+      this.cantidadProcesada--;
+      this.isProcessing.set(false);
+    }
+  }
+
+  resumeLoad(): void {
+    if (!this.isBatchActive() || !this.isPaused() || this.isStopping()) {
+      return;
+    }
+
+    this.isPaused.set(false);
+    if (!this.isProcessing()) {
+      this.isProcessing.set(true);
+      const continuation = this.pausedContinuation;
+      this.pausedContinuation = null;
+      if (continuation) {
+        continuation();
+      } else {
+        this.procesarDocumentos();
+      }
+    }
+  }
+
+  stopLoad(): void {
+    if (!this.isBatchActive() || this.isStopping()) {
+      return;
+    }
+
+    this.isStopping.set(true);
+    this.isPaused.set(false);
+    if (this.pendingSaveTimeout !== null) {
+      clearTimeout(this.pendingSaveTimeout);
+      this.pendingSaveTimeout = null;
+      this.notificationCenter.close();
+      this.finishBatch(true);
+    } else if (!this.isProcessing()) {
+      this.finishBatch(true);
+    }
+  }
+
+  private stopOrPauseBeforeNext(): boolean {
+    if (!this.isBatchActive()) {
+      return true;
+    }
+    if (this.isStopping()) {
+      this.finishBatch(true);
+      return true;
+    }
+    if (this.isPaused()) {
+      this.isProcessing.set(false);
+      return true;
+    }
+    return false;
+  }
+
+  private continueBatch(continuation: () => void): void {
+    if (!this.isBatchActive()) {
+      return;
+    }
+    if (this.isStopping()) {
+      this.finishBatch(true);
+    } else if (this.isPaused()) {
+      this.pausedContinuation = continuation;
+      this.isProcessing.set(false);
+    } else {
+      continuation();
+    }
+  }
+
+  private finishBatch(stopped = false): void {
+    if (this.pendingSaveTimeout !== null) {
+      clearTimeout(this.pendingSaveTimeout);
+      this.pendingSaveTimeout = null;
+    }
+
+    this.pausedContinuation = null;
+    this.isPaused.set(false);
+    this.isStopping.set(false);
+    this.isProcessing.set(false);
+    this.isBatchActive.set(false);
+    this.isValidate.set(false);
+    if (stopped) {
+      this.lblProcesar.set('Carga masiva detenida.');
+    }
+  }
+
+  minimizeDialog(): void {
+    if (!this.dialogRef || !this.isBusy()) {
+      return;
+    }
+
+    this.isMinimized.set(true);
+    this.setBackgroundInteractive(true);
+    this.dialogRef.updateSize('360px', 'auto');
+    this.dialogRef.updatePosition({ bottom: '16px', right: '16px' });
+  }
+
+  restoreDialog(): void {
+    if (!this.dialogRef) {
+      return;
+    }
+
+    this.isMinimized.set(false);
+    this.setBackgroundInteractive(false);
+    this.dialogRef.updateSize('95vw', '90vh');
+    this.dialogRef.updatePosition();
+  }
+
+  private setBackgroundInteractive(interactive: boolean): void {
+    const className = 'massive-load-background-pass-through';
+    const overlays = this.document.querySelectorAll(
+      '.cdk-overlay-backdrop, .cdk-overlay-pane:not(.massive-load-dialog-panel)'
+    );
+    overlays.forEach(overlay => overlay.classList.toggle(className, interactive));
+  }
+
   procesaMultiple(newDocument: PedidoVentaDTO, consecutive: string) {
+    if (this.stopOrPauseBeforeNext()) {
+      return;
+    }
+
     if (!this.documentosGeneradosMultiple() || this.documentosGeneradosMultiple().length === 0) {
       this.procesarDocumentos();
       return;
@@ -728,11 +938,16 @@ export class MassiveComponent implements OnInit {
                     }
                     this.documentosGeneradosMultiple.update(docs => docs.slice(0, indexList).concat(docs.slice(indexList + 1)));
                   }
-                  this.procesaMultiple(newDocument, consecutive);
+                  this.continueBatch(() => this.procesaMultiple(newDocument, consecutive));
                 },
                 error: (err: any) => {
                   this.isProcessing.set(false);
                   if (err) {
+                    if (this.isStopping()) {
+                      this.finishBatch(true);
+                      return;
+                    }
+                    this.isProcessing.set(true);
                     this.notificationCenter.fire({
                       title: 'Se ha presentado un error, continuamos?',
                       text: err,
@@ -743,6 +958,7 @@ export class MassiveComponent implements OnInit {
                       confirmButtonText: 'Si, quiero continuar!',
                       cancelButtonText: 'No, Paremos',
                     }).then((result) => {
+                      this.isProcessing.set(false);
                       if (result.isConfirmed) {
                         const indexList =
                           this.documentosGeneradosMultiple().indexOf(element);
@@ -751,7 +967,9 @@ export class MassiveComponent implements OnInit {
 
                           this.documentosGeneradosMultiple.update(docs => docs.slice(0, indexList).concat(docs.slice(indexList + 1)));
                         }
-                        this.procesaMultiple(newDocument, consecutive);
+                        this.continueBatch(() => this.procesaMultiple(newDocument, consecutive));
+                      } else {
+                        this.finishBatch(true);
                       }
                     });
                   }
@@ -776,6 +994,12 @@ export class MassiveComponent implements OnInit {
     this.isLoading.set(false);
     this.isValidate.set(false);
     this.isProcessing.set(false);
+    this.progressCount.set(0);
+    this.progressTotal.set(0);
+    this.isBatchActive.set(false);
+    this.isPaused.set(false);
+    this.isStopping.set(false);
+    this.pausedContinuation = null;
 
     this.camposConsultar = [];
 

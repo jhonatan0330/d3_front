@@ -9,11 +9,12 @@ import { ProcessSelectorComponent } from '../../shared/process-selector/process-
 import { PropertyPanelComponent } from '../../shared/property-panel/property-panel.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-web-service-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ProcessSelectorComponent],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ProcessSelectorComponent, DialogDragHandleDirective],
     templateUrl: './web-service-form.component.html',
 })
 export class WebServiceFormComponent implements OnInit {

@@ -1,0 +1,34 @@
+<section class="process-diagram-v1">
+  <header class="diagram-header">
+    <div>
+      <span class="diagram-version">DIAGRAMA V1</span>
+      <h2>{{ graph()?.processName || data.processName || 'Diagrama del proceso' }}</h2>
+      @if (graph()?.processCode || data.processCode) {
+        <p>{{ graph()?.processCode || data.processCode }}</p>
+      }
+    </div>
+    <button type="button" class="close-button" aria-label="Cerrar diagrama" (click)="close()">×</button>
+  </header>
+
+  @if (isLoading()) {
+    <div class="diagram-status" role="status">
+      <span class="loading-track"><span></span></span>
+      Cargando estados y transiciones...
+    </div>
+  } @else if (errorMessage()) {
+    <div class="diagram-status error-state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn-flat-primary" (click)="loadGraph()">Reintentar</button>
+    </div>
+  } @else if (!graph()?.nodes?.length) {
+    <div class="diagram-status" role="status">Este proceso no tiene estados para mostrar.</div>
+  } @else {
+    <p class="diagram-hint">Selecciona un estado o transición para abrir su configuración.</p>
+    <bpm-canvas
+      [nodes]="graph()!.canvasNodes"
+      [legend]="legend"
+      (nodeActivated)="onNodeActivated($event)"
+      (edgeActivated)="onEdgeActivated($event)"
+    ></bpm-canvas>
+  }
+</section>

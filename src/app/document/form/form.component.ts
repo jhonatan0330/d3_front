@@ -36,7 +36,7 @@ import { closeOpenDialog } from 'app/shared/dialogs/dialog.utils';
 import { FormControl, FormGroup, Validators, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { getComponent } from 'app/document/form/form-helper';
 import { PropiedadDTO } from 'app/shared/shared.domain';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LoginService } from 'app/authentication/login.service';
 import { CdkDrag, CdkDragHandle } from '@angular/cdk/drag-drop';
 import { MatIcon } from '@angular/material/icon';
@@ -57,15 +57,21 @@ import { NotificationCenterService } from 'app/notification/business/notificatio
 import { UsersApi } from 'app/users/users.api';
 import { RecentDocumentsService } from 'app/layout/recent-documents.service';
 
+const MASSIVE_LOAD_DIALOG_ID = 'massive-load-dialog';
+let massiveLoadDialogOpening = false;
+
 @Component({
     selector: 'app-form',
     templateUrl: './form.component.html',
+    host: { class: 'flex h-full min-h-0 w-full flex-col' },
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [CdkDrag,CdkDragHandle,MatIcon,FormsModule,ReactiveFormsModule,MatFormField,MatInput,MatAutocompleteTrigger,MatAutocomplete,MatOption,MatTooltip,SlicePipe,TitleCasePipe,CurrencyPipe,DatePipe,ImageFormatPipe,DropdownComponent,DropdownItemComponent]
 })
 export class FormComponent implements OnInit, AfterViewInit {
-    data = inject(MAT_DIALOG_DATA);
-    dialogRef = inject<MatDialogRef<FormComponent>>(MatDialogRef);
+    data = inject(MAT_DIALOG_DATA, { optional: true });
+    dialogRef = inject<MatDialogRef<FormComponent> | null>(MatDialogRef, { optional: true });
+    private readonly route = inject(ActivatedRoute);
+    readonly isPage = !this.dialogRef;
     private readonly dialog = inject(MatDialog);
     private templateService = inject(TemplateService);
     private api = inject(DocumentApi);
@@ -166,25 +172,32 @@ export class FormComponent implements OnInit, AfterViewInit {
     }
 
     ngOnInit(): void {
+        const formData = this.data ?? {
+            data: this.getDocumentFromRoute(),
+            close2Save: false,
+            identificador: null,
+            saveInField: false,
+            openQuickTransitionAfterSave: this.route.snapshot.paramMap.get('nextTemplate'),
+        };
 
         // Validaciones para evitar null
-        if (this.pedidoBase && this.pedidoBase === this.data.data) {
+        if (this.pedidoBase && this.pedidoBase === formData.data) {
             return;
         }
         
         if (this._jwt.isSameToken()) {
             location.reload();
-            this.dialogRef.close(false);
+            this.closeForm(false);
             return;
         }
 
-        this.pedidoBase = this.data.data;
-        this.identificadorInicial = this.data.identificador;
-        this.saveInField = this.data.saveInField;
-        this.openQuickTransitionAfterSave = this.data.openQuickTransitionAfterSave;
+        this.pedidoBase = formData.data;
+        this.identificadorInicial = formData.identificador;
+        this.saveInField = formData.saveInField;
+        this.openQuickTransitionAfterSave = formData.openQuickTransitionAfterSave;
         //this
-        if (this.data.close2Save) {
-            this.close2Save = this.data.close2Save;
+        if (formData.close2Save) {
+            this.close2Save = formData.close2Save;
         }
         if (!this.pedidoBase) {
             return;
@@ -207,6 +220,35 @@ export class FormComponent implements OnInit, AfterViewInit {
                 this.pedido.set(this.setPedido(this.copiarPedidoBase(this.pedidoBase, false)));
             }
         }
+    }
+
+    private getDocumentFromRoute(): PedidoVentaDTO {
+        const template = this.route.snapshot.paramMap.get('template') ?? '';
+        const routeDocument = history.state?.formData as PedidoVentaDTO | undefined;
+        if (routeDocument?.plantilla === template) {
+            return routeDocument;
+        }
+
+        const pedido = new PedidoVentaDTO();
+        pedido.plantilla = template;
+        const documentId = this.route.snapshot.paramMap.get('id');
+        if (documentId) {
+            pedido.llaveTabla = documentId;
+        }
+        return pedido;
+    }
+
+    closeForm(result?: unknown): void {
+        if (this.dialogRef) {
+            this.dialogRef.close(result);
+            return;
+        }
+
+        const returnUrl = history.state?.returnUrl;
+        const destination = typeof returnUrl === 'string' && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+            ? returnUrl
+            : '/main';
+        void this._router.navigateByUrl(destination);
     }
 
     ngAfterViewInit(): void {
@@ -258,7 +300,7 @@ export class FormComponent implements OnInit, AfterViewInit {
         // Esto sirve para pasajes para un transbordo que guarda varios tipos documento que despues va a almacenar
         if (this.saveInField) {
             if (this.dialogRef) {
-                this.dialogRef.close({ data: this.pedido() });
+                this.closeForm({ data: this.pedido() });
             }
         } else {
             this.api
@@ -291,8 +333,9 @@ export class FormComponent implements OnInit, AfterViewInit {
         }
         const openNewFormCopyData: PropiedadDTO[] | null = PlantillaHelper.buscarValorMultiple(this.plantilla()!.propiedades, PlantillaHelper.PERMISO_PLANTILLA_INICIO_RAPIDO);
         const successFullText = PlantillaHelper.buscarValor(this.plantilla()!.propiedades, PlantillaHelper.PLANTILLA_SUCCESS_INFORMATION);
+        let pedidoVenta: PedidoVentaDTO | undefined;
         if ((!this.identificadorInicial && !this.close2Save && !successFullText) || openNewFormCopyData) {
-            const pedidoVenta: PedidoVentaDTO = new PedidoVentaDTO();
+            pedidoVenta = new PedidoVentaDTO();
             pedidoVenta.plantilla = value.plantilla;
             if (openNewFormCopyData) {
                 for (let i = 0; i < openNewFormCopyData.length; i++) {
@@ -317,7 +360,9 @@ export class FormComponent implements OnInit, AfterViewInit {
                 pedidoVenta.llaveTabla = value.llaveTabla;
             }
             pedidoVenta.messages = value.messages;
-            this.dialog.open(FormComponent, documentFormDialogConfig(pedidoVenta));
+            if (this.dialogRef) {
+                this.dialog.open(FormComponent, documentFormDialogConfig(pedidoVenta));
+            }
         } else {
             this.notificationCenter.fire({
                 position: 'top-end',
@@ -355,10 +400,25 @@ export class FormComponent implements OnInit, AfterViewInit {
 
         if (this.dialogRef) {
             if (!openNewFormCopyData) {
-                this.dialogRef.close({ data: value });
+                this.closeForm({ data: value });
             } else {
-                this.dialogRef.close();
+                this.closeForm();
             }
+        } else if (value.llaveTabla) {
+            void this._router.navigate(
+                openNewFormCopyData
+                    ? ['/document', value.plantilla, value.llaveTabla, 'copy']
+                    : ['/document', value.plantilla, value.llaveTabla],
+                {
+                    replaceUrl: true,
+                    state: {
+                        returnUrl: history.state?.returnUrl,
+                        formData: openNewFormCopyData ? pedidoVenta : undefined,
+                    },
+                }
+            );
+        } else {
+            this.closeForm();
         }
     }
 
@@ -376,7 +436,7 @@ export class FormComponent implements OnInit, AfterViewInit {
                 this.showForm();
             },
             error: () => {
-                this.dialogRef.close();
+                this.closeForm();
             }
         });
     }
@@ -396,14 +456,14 @@ export class FormComponent implements OnInit, AfterViewInit {
                         mensajeToShow += element.message + '\n';
                     }
                     this.notificationCenter.fire('Validacion', mensajeToShow, 'info');
-                    this.dialogRef.close();
+                    this.closeForm();
                 } else {
                     this.pedido.set(this.setPedido(this.copiarPedidoBase(this.pedidoBase!, false)));
                     this.showForm();
                 }
             },
             error: () => {
-                this.dialogRef.close();
+                this.closeForm();
             }
         });
     }
@@ -418,7 +478,7 @@ export class FormComponent implements OnInit, AfterViewInit {
                 PlantillaHelper.PERMISO_PLANTILLA_CREAR
             )) {
                 this.notificationCenter.fire('Autorizacion', 'No tienes permisos para crear registros este tipo de documento. ' + dp.nombre, 'info');
-                this.dialogRef.close();
+                this.closeForm();
                 return undefined!;
             }
             // Si la plantilla no tiene caracteristicas se debe consultar al servidor de forma completa
@@ -434,7 +494,7 @@ export class FormComponent implements OnInit, AfterViewInit {
                         },
                         error: () => {
                             this.isLoading.set(false);
-                            this.dialogRef.close();
+                            this.closeForm();
                         }
                     });
                 return undefined!;
@@ -443,7 +503,7 @@ export class FormComponent implements OnInit, AfterViewInit {
             }
         } else {
             this.notificationCenter.fire('Autorizacion', 'No tienes permisos para ver este documento.', 'info');
-            this.dialogRef.close();
+            this.closeForm();
             return undefined!;
         }
     }
@@ -928,7 +988,7 @@ export class FormComponent implements OnInit, AfterViewInit {
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
             if (res && this.dialogRef) {
-                this.dialogRef.close();
+                this.closeForm();
                 if (!this.close2Save) {
                     if (res && res.data && res.data.messages) { this.pedido()!.messages = res.data.messages; this.messages.set(res.data.messages); }
                     else { this.pedido()!.messages = null as any; this.messages.set(null); }
@@ -970,11 +1030,58 @@ export class FormComponent implements OnInit, AfterViewInit {
     }
 
     showMassive() {
-        if (this.canMassive()) {
-            let redirect = 'massive/' + this.plantilla()!.llaveTabla;
-            this._router.navigateByUrl(redirect);
-            this.dialogRef.close()
+        if (!this.canMassive()) {
+            return;
         }
+
+        const existingDialog = this.dialog.getDialogById(MASSIVE_LOAD_DIALOG_ID);
+        if (existingDialog) {
+            existingDialog.componentInstance.restoreDialog();
+            this.dialogRef?.close();
+            return;
+        }
+        if (massiveLoadDialogOpening) {
+            return;
+        }
+
+        massiveLoadDialogOpening = true;
+        const dialog = this.dialog;
+        const formDialog = this.dialogRef;
+        const templateId = this.plantilla()!.llaveTabla;
+        void import('app/massiveload/components/massiveload-view/massive.component').then(
+            ({ MassiveComponent }) => {
+                const openMassiveDialog = () => {
+                    const activeDialog = dialog.getDialogById(MASSIVE_LOAD_DIALOG_ID);
+                    if (activeDialog) {
+                        activeDialog.componentInstance.restoreDialog();
+                        massiveLoadDialogOpening = false;
+                        return;
+                    }
+
+                    dialog.open(MassiveComponent, {
+                        id: MASSIVE_LOAD_DIALOG_ID,
+                        width: '95vw',
+                        maxWidth: '98vw',
+                        height: '90vh',
+                        maxHeight: '92vh',
+                        panelClass: 'massive-load-dialog-panel',
+                        data: { templateId },
+                    });
+                    massiveLoadDialogOpening = false;
+                };
+
+                if (formDialog) {
+                    formDialog.afterClosed().subscribe(openMassiveDialog);
+                    formDialog.close();
+                } else {
+                    openMassiveDialog();
+                }
+            },
+            error => {
+                massiveLoadDialogOpening = false;
+                throw error;
+            }
+        );
     }
 
 
@@ -990,8 +1097,8 @@ export class FormComponent implements OnInit, AfterViewInit {
             }).afterClosed()
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
-                    if (res && this.dialogRef) {
-                        this.dialogRef.close();
+                    if (res) {
+                        this.closeForm();
                     }
                 });
         }
@@ -1067,7 +1174,7 @@ export class FormComponent implements OnInit, AfterViewInit {
                     .pipe(takeUntilDestroyed(this._destroyRef))
                     .subscribe({
                     next: () => {
-                        this.dialogRef.close(this.pedido());
+                        this.closeForm(this.pedido());
                         this.changeStateIsLoading.set(false);
                     },
                     error: () => { this.changeStateIsLoading.set(false); }
@@ -1120,11 +1227,37 @@ export class FormComponent implements OnInit, AfterViewInit {
     }
 
     toogleScreen() {
-        this.fullScreen.set(!this.fullScreen());
+        const isFullScreen = !this.fullScreen();
+        this.fullScreen.set(isFullScreen);
         this.getSizePop();
+        if (!this.dialogRef) {
+            return;
+        }
+
+        if (isFullScreen) {
+            this.dialogRef.addPanelClass('form-fullscreen-dialog');
+            this.dialogRef.updateSize('100vw', '100vh');
+        } else {
+            this.dialogRef.removePanelClass('form-fullscreen-dialog');
+            this.dialogRef.updateSize();
+        }
     }
 
     reloadScreen(pTemplate?: string) {
+        if (!this.dialogRef) {
+            const pedido = this.pedido();
+            if (!pedido?.plantilla || !pedido.llaveTabla) {
+                this.closeForm();
+                return;
+            }
+            const path = pTemplate
+                ? ['/document', pedido.plantilla, pedido.llaveTabla, 'transition', pTemplate]
+                : ['/document', pedido.plantilla, pedido.llaveTabla, 'reload'];
+            void this._router.navigate(path, {
+                state: { returnUrl: history.state?.returnUrl },
+            });
+            return;
+        }
         this.dialogRef.close();
         this.dialog.open(FormComponent, documentFormDialogConfig(this.pedido()!, { openQuickTransitionAfterSave: pTemplate ?? null }))
             .afterClosed()
@@ -1135,7 +1268,7 @@ export class FormComponent implements OnInit, AfterViewInit {
 
     getSizePop() {
         if (this.fullScreen()) {
-            this.styleSizePop = 'width: 98vw;';
+            this.styleSizePop = 'width: 100%;';
         } else {
             this.styleSizePop = '';
         }
@@ -1144,8 +1277,8 @@ export class FormComponent implements OnInit, AfterViewInit {
 
     @HostListener('document:keydown', ['$event'])
     handleKeyboardEvent(event: KeyboardEvent) {
-        if (event.key === 'Escape') {
-            this.dialogRef.close(false);
+        if (event.key === 'Escape' && this.dialogRef) {
+            this.closeForm(false);
         }
     }
 

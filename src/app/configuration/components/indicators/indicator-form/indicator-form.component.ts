@@ -11,11 +11,12 @@ import { ImageUploaderComponent } from 'app/upload/components/image-uploader/ima
 import { ProcessSelectorComponent } from '../../shared/process-selector/process-selector.component';
 import { PropertyPanelComponent } from '../../shared/property-panel/property-panel.component';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
   selector: 'app-indicator-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ImageUploaderComponent, ProcessSelectorComponent, IndicatorTargetListComponent],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, ImageUploaderComponent, ProcessSelectorComponent, IndicatorTargetListComponent, DialogDragHandleDirective],
   templateUrl: './indicator-form.component.html',
 })
 export class IndicatorFormComponent implements OnInit {

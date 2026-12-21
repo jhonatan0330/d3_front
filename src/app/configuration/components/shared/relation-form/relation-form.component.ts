@@ -13,6 +13,7 @@ import { PropertyService, DocumentTemplateService } from 'app/configuration/conf
 import { DocumentoPlantillaFilterDTO } from 'app/configuration/domain/DocumentoPlantillaFilterDTO';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { RelationDialogData } from '../dialog-data';
+import { DialogDragHandleDirective } from '../dialog-drag-handle.directive';
 
 interface CatalogoItem {
     llaveTabla: string;
@@ -23,7 +24,7 @@ interface CatalogoItem {
 @Component({
     selector: 'app-relation-form',
     standalone: true,
-    imports: [FormsModule, MatDialogModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatAutocompleteModule],
+    imports: [FormsModule, MatDialogModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatAutocompleteModule, DialogDragHandleDirective],
     templateUrl: './relation-form.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
 })

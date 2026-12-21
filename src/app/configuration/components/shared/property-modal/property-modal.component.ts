@@ -13,6 +13,7 @@ import { PropertyLookupService } from 'app/configuration/property-lookup.service
 import { PropertyRelationsComponent } from '../property-relations/property-relations.component';
 import { UserSelectorComponent } from '../user-selector/user-selector.component';
 import { RolAccesoFilterDTO } from 'app/authentication/domain/RolAccesoFilterDTO';
+import { DialogDragHandleDirective } from '../dialog-drag-handle.directive';
 
 interface ModalData {
     propiedad?: PropiedadCampoDTO;
@@ -36,7 +37,8 @@ interface ModalData {
         MatInputModule,
         MatAutocompleteModule,
         PropertyRelationsComponent,
-        UserSelectorComponent
+        UserSelectorComponent,
+        DialogDragHandleDirective,
     ],
     templateUrl: './property-modal.component.html',
 })
@@ -84,9 +86,8 @@ export class PropertyModalComponent implements OnInit {
         } else {
             this.propiedadCargada = true;
             this.inicializando.set(false);
+            this.loadPropertyValues();
         }
-
-        this.loadPropertyValues();
         this.loadRoles();
     }
 
@@ -95,11 +96,13 @@ export class PropertyModalComponent implements OnInit {
             next: (prop) => {
                 this.applyServerPropiedad(prop);
                 this.propiedadCargada = true;
+                this.loadPropertyValues();
                 this.actualizarEstadoInicial();
                 this.aplicarSeleccion();
             },
             error: () => {
                 this.propiedadCargada = true;
+                this.loadPropertyValues();
                 this.actualizarEstadoInicial();
                 this.aplicarSeleccion();
             }
@@ -143,8 +146,17 @@ export class PropertyModalComponent implements OnInit {
         this.propiedad = pc;
     }
 
-    private toDateTimeLocal(value?: string | null): string {
+    private toDateTimeLocal(value?: string | null | Date): string {
         if (!value) return '';
+        if (value instanceof Date) {
+            if (Number.isNaN(value.getTime())) return '';
+            const year = value.getFullYear();
+            const month = String(value.getMonth() + 1).padStart(2, '0');
+            const day = String(value.getDate()).padStart(2, '0');
+            const hours = String(value.getHours()).padStart(2, '0');
+            const minutes = String(value.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
         const match = /^(\d{4})-(\d{2})-(\d{2})[@T ](\d{2}):(\d{2})/.exec(value);
         if (!match) return '';
         return `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}`;
@@ -177,11 +189,17 @@ export class PropertyModalComponent implements OnInit {
     private aplicarSeleccion(): void {
         if (!this.valoresCargados || !this.propiedadCargada) return;
         if (this.propiedad.propiedadValor) {
-            const pv = this.propiedadValores.find(p => p.llaveTabla === this.propiedad.propiedadValor);
+            const valor = this.propiedad.propiedadValor;
+            const pv = this.propiedadValores.find(p =>
+                p.llaveTabla === valor ||
+                p.codigo === valor ||
+                p.nombre === valor
+            );
             if (pv) {
                 this.propiedadValorTexto = this.displayPropiedadValor(pv);
+                this.propiedad.propiedadValor = pv.llaveTabla;
             }
-            this.onPropiedadValorChange(this.propiedad.propiedadValor);
+            this.onPropiedadValorChange(pv?.llaveTabla || this.propiedad.propiedadValor);
         }
     }
 

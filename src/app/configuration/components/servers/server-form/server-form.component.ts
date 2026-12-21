@@ -10,11 +10,12 @@ import { PropertyPanelComponent } from '../../shared/property-panel/property-pan
 import { MatIconModule } from '@angular/material/icon';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-server-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatSelectModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatSelectModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './server-form.component.html',
 })
 export class ServerFormComponent implements OnInit {

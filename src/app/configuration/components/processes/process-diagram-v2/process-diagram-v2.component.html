@@ -1,0 +1,84 @@
+<section class="process-diagram-v2">
+  <header class="diagram-header">
+    <div class="heading-copy">
+      <span class="diagram-version">VISTA INTERACTIVA · V2</span>
+      <h2>{{ graph()?.processName || data.processName || 'Diagrama del proceso' }}</h2>
+      <p>
+        {{ graph()?.processCode || data.processCode || 'Estados y transiciones' }}
+        @if (graph(); as diagram) {
+          <span class="stat-separator">·</span>
+          {{ diagram.nodes.length - (diagram.nodes[0]?.kind === 'start' ? 1 : 0) }} estados
+          <span class="stat-separator">·</span>
+          {{ diagram.edges.length }} transiciones
+        }
+      </p>
+    </div>
+    <div class="toolbar" role="toolbar" aria-label="Controles del diagrama">
+      <button type="button" aria-label="Alejar" title="Alejar" (click)="zoomOut()">−</button>
+      <button type="button" aria-label="Acercar" title="Acercar" (click)="zoomIn()">+</button>
+      <button type="button" class="fit-button" (click)="fit()"><span aria-hidden="true">⌖</span> Centrar</button>
+      <button type="button" class="fit-button" (click)="relayout()"><span aria-hidden="true">↻</span> Reorganizar</button>
+      <button type="button" class="close-button" aria-label="Cerrar diagrama" (click)="close()">×</button>
+    </div>
+  </header>
+
+  <div class="diagram-legend" aria-label="Leyenda">
+    <span><i class="legend-shape state-shape"></i>Estado</span>
+    <span><i class="legend-shape decision-shape"></i>Decisión</span>
+    <span><i class="legend-shape iterator-shape"></i>Iterador</span>
+    <span><i class="legend-shape api-shape"></i>API</span>
+    <span><i class="legend-shape start-shape"></i>Inicio</span>
+    <span class="legend-divider" aria-hidden="true"></span>
+    <span><i class="legend-shape document-active-shape"></i>Documento activo</span>
+    <span><i class="legend-shape document-inactive-shape"></i>Documento inactivo</span>
+    <span><i class="legend-shape document-finished-shape"></i>Documento finalizado</span>
+    <span class="legend-hint">Inicio arriba · recorrido descendente · orden según prioridad</span>
+  </div>
+
+  @if (isLoading()) {
+    <div class="diagram-status" role="status">
+      <span class="loading-track"><span></span></span>
+      Preparando el mapa del proceso...
+    </div>
+  } @else if (errorMessage()) {
+    <div class="diagram-status error-state" role="alert">
+      <p>{{ errorMessage() }}</p>
+      <button type="button" class="btn-flat-primary" (click)="loadGraph()">Reintentar</button>
+    </div>
+  } @else if (!graph()?.nodes?.length) {
+    <div class="diagram-status" role="status">Este proceso todavía no tiene estados para visualizar.</div>
+  } @else {
+    <div #cytoscapeContainer class="cytoscape-container" role="img"
+      [attr.aria-label]="'Grafo interactivo de estados y transiciones de ' + (graph()?.processName || data.processName || 'proceso')"></div>
+    <details class="accessible-list">
+      <summary>Lista accesible de estados y transiciones</summary>
+      <div class="accessible-content">
+        <section>
+          <h3>Estados</h3>
+          <ul>
+            @for (node of graph()!.nodes; track node.id) {
+              @if (node.source) {
+                <li>
+                  <button type="button" (click)="openState(node)">
+                    {{ node.label }}
+                    <span>Tipo: {{ node.kindLabel }}</span>
+                    @if (node.code) { <span>Código: {{ node.code }}</span> }
+                    @if (node.documentStatusLabel) { <span>Estado documento: {{ node.documentStatusLabel }}</span> }
+                  </button>
+                </li>
+              }
+            }
+          </ul>
+        </section>
+        <section>
+          <h3>Transiciones</h3>
+          <ul>
+            @for (edge of graph()!.edges; track edge.id) {
+              <li><button type="button" (click)="openTransition(edge.source)">{{ edge.label || 'Transición sin nombre' }}</button></li>
+            }
+          </ul>
+        </section>
+      </div>
+    </details>
+  }
+</section>

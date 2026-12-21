@@ -14,12 +14,13 @@ import { DocumentTemplateService } from '../../../configuracion.api';
 import { DocumentTemplateFieldFormComponent } from 'app/configuration/components/document-templates/document-template-fields/document-template-field-form/document-template-field-form.component';
 import { PropertyModalComponent } from 'app/configuration/components/shared/property-modal/property-modal.component';
 import { PropiedadValorDefinidoDTO } from 'app/shared/shared.domain';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'DocumentTemplateFieldDetailComponent',
     templateUrl: './document-template-field-detail.component.html',
     changeDetection: ChangeDetectionStrategy.Eager,
-    imports: [CommonModule, MatIconModule]
+    imports: [CommonModule, MatIconModule, DialogDragHandleDirective]
 })
 export class DocumentTemplateFieldDetailComponent implements OnInit {
     private notificationCenter = inject(NotificationCenterService);

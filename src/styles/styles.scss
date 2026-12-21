@@ -7,6 +7,15 @@
   z-index: 3000 !important;
 }
 
+.cdk-overlay-backdrop.massive-load-background-pass-through {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.cdk-overlay-pane.massive-load-background-pass-through {
+  pointer-events: none !important;
+}
+
 .dropdown-overlay-pane {
   z-index: 3000 !important;
 }
@@ -64,6 +73,16 @@
 
 .mat-mdc-dialog-surface{
     overflow: hidden;
+}
+
+.cdk-overlay-pane.form-fullscreen-dialog {
+    max-width: 100vw !important;
+    max-height: 100vh !important;
+}
+
+.form-fullscreen-dialog .mat-mdc-dialog-surface {
+    max-height: 100vh;
+    border-radius: 0;
 }
 
 .task-form-dialog .NgxEditor {

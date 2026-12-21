@@ -11,6 +11,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { ProcesoTransicionAutomaticaDTO } from 'app/document/document.types';
 import { AutoTaskService } from 'app/configuration/configuracion.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 interface ScheduleDialogData {
     task: ProcesoTransicionAutomaticaDTO;
@@ -19,7 +20,7 @@ interface ScheduleDialogData {
 @Component({
     selector: 'app-auto-task-schedule-dialog',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './auto-task-schedule-dialog.component.html'
 })
 export class AutoTaskScheduleDialogComponent implements OnInit {

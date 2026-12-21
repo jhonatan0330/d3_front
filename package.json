@@ -34,6 +34,8 @@
     "@zxing/library": "^0.23.0",
     "@zxing/ngx-scanner": "^22.0.1",
     "apexcharts": "5.15.2",
+    "cytoscape": "^3.35.1",
+    "cytoscape-dagre": "^4.1.0",
     "lodash": "^4.18.1",
     "ng-apexcharts": "^2.4.0",
     "ngx-image-compress": "^18.1.5",

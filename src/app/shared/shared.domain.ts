@@ -94,6 +94,7 @@ export class PropiedadValorDefinidoDTO extends BasicDTO {
   usoMotivo: string;
   imagen: string;
   usoRelaciones: string;
+  valoresPermitidos: string;
   pideFechas: boolean;
   privada: boolean;
 }

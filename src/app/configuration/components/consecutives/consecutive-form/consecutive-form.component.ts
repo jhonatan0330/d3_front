@@ -7,11 +7,12 @@ import { ConsecutivoDTO } from 'app/document/document.types';
 import { ConsecutiveService } from 'app/configuration/configuracion.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-consecutive-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './consecutive-form.component.html',
 })
 export class ConsecutiveFormComponent implements OnInit {

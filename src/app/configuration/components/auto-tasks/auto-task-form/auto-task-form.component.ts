@@ -7,11 +7,12 @@ import { ProcesoTransicionAutomaticaDTO } from 'app/document/document.types';
 import { AutoTaskService } from 'app/configuration/configuracion.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-auto-task-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, DialogDragHandleDirective],
     templateUrl: './auto-task-form.component.html',
 })
 export class AutoTaskFormComponent implements OnInit {

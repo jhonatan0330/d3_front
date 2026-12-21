@@ -10,11 +10,12 @@ import { PropertyValueService } from 'app/configuration/configuracion.api';
 import { ImageUploaderComponent } from 'app/upload/components/image-uploader/image-uploader.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { IdDialogData } from '../../shared/dialog-data';
+import { DialogDragHandleDirective } from '../../shared/dialog-drag-handle.directive';
 
 @Component({
     selector: 'app-property-value-form',
     standalone: true,
-    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatFormFieldModule, MatSelectModule, ImageUploaderComponent],
+    imports: [CommonModule, FormsModule, MatDialogModule, MatIconModule, MatFormFieldModule, MatSelectModule, ImageUploaderComponent, DialogDragHandleDirective],
     templateUrl: './property-value-form.component.html',
 })
 export class PropertyValueFormComponent implements OnInit {
@@ -48,6 +49,7 @@ export class PropertyValueFormComponent implements OnInit {
         this.valor.usoMotivo = '';
         this.valor.imagen = '';
         this.valor.usoRelaciones = '';
+        this.valor.valoresPermitidos = '';
     }
 
     private loadValor(id: string): void {
