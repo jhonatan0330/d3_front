@@ -166,6 +166,7 @@
         [dataProvider]="dataProvider"
         [isEnabled]="isEnabled"
         [isLoading]="isLoading()"
+        [solicitarFechas]="solicitarFechas"
         [isInvisible]="isInvisible"
         [isSectionInvisible]="isSectionInvisible"
         [herencia]="!!herencia"
@@ -173,18 +174,10 @@
         [scannerEnabled]="scannerEnabled"
         [labelSearch]="labelSearch"
         [titulo]="titulo"
-        [isLoadingList]="isLoadingList()"
-        [isEndList]="isEndList()"
+        [isLoadingList]="isLoadingList() || isMultipleSearchLoading"
         [hasSearchPane]="hasSearchPane"
-        [fControlCantidadPagina]="fControlCantidadPagina"
-        [cantidadPaginaOpciones]="cantidadPaginaOpciones"
-        [fControlDateStart]="fControlDateStart"
-        [fControlDateEnd]="fControlDateEnd"
-        [fControlCheck]="fControlCheck"
-        [fControlSearch]="fControlSearch"
-        [fCheckActivo]="fCheckActivo"
-        [fCheckInactivo]="fCheckInactivo"
-        [fCheckFinalizado]="fCheckFinalizado"
+        [searchPageResult]="searchPageResult"
+        [clearExactSearch]="clearExactSearch"
         (processFieldRequested)="procesarCampo(transformPVCtoFilter(data))"
         (createActionRequested)="createNewDocument($event.template, $event.property)"
         (createMenuRequested)="sendCreate($event.dropdown, $event.event)"
@@ -195,7 +188,7 @@
         (addVisibleRequested)="agregarTodos()"
         (toggleScannerRequested)="toogleScanner()"
         (scanSucceeded)="onCodeResult($event)"
-        (loadMoreRequested)="listar(pagina)" />
+        (loadMoreRequested)="listar($event)" />
     }
     @if (!tipoMultiple && herencia) {
       <div class="pb-1">

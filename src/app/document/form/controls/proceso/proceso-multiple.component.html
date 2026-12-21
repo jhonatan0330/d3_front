@@ -70,7 +70,7 @@
                 <mat-label>Escoge una fecha</mat-label>
                 <mat-date-range-input [rangePicker]="picker">
                   <input matStartDate placeholder="Fecha inicial" [formControl]="fControlDateStart" />
-                  <input matEndDate placeholder="Fecha final" [formControl]="fControlDateEnd" />
+                    <input matEndDate placeholder="Fecha final" [formControl]="fControlDateEnd" />
                 </mat-date-range-input>
                 <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
                 <mat-date-range-picker #picker></mat-date-range-picker>
@@ -82,18 +82,18 @@
             <span class="px-2">Codigo Exacto</span>
             <mat-form-field>
               <input matInput type="text" placeholder="Coloca un texto y presiona enter" name="fControlSearch"
-                [formControl]="fControlSearch" autocomplete="off" (keyup.enter)="searchRequested.emit(1)" />
+                [formControl]="fControlSearch" autocomplete="off" (keyup.enter)="search(1)" />
               <button type="button" matSuffix (click)="fControlSearch.setValue('')" aria-label="Limpiar búsqueda" title="Limpiar búsqueda">
                 <mat-icon svgIcon="heroicons_outline:x-circle" aria-hidden="true"></mat-icon>
               </button>
             </mat-form-field>
           </div>
           <div class="pr-1">
-            <button type="button" (click)="searchRequested.emit(1)" class="ml-1 btn-raised" aria-label="Buscar expedientes" title="Buscar expedientes">
+            <button type="button" (click)="search(1)" class="ml-1 btn-raised" aria-label="Buscar expedientes" title="Buscar expedientes">
               <mat-icon aria-hidden="true">refresh</mat-icon>
             </button>
             @if (isEnabled && readQR) {
-              <button type="button" (click)="toggleScannerRequested.emit()" class="ml-1 btn-raised" aria-label="Leer código QR" title="Leer código QR">
+              <button type="button" (click)="toggleScanner()" class="ml-1 btn-raised" aria-label="Leer código QR" title="Leer código QR">
                 <mat-icon aria-hidden="true">camera_enhance</mat-icon>
               </button>
             }
@@ -127,7 +127,7 @@
         @defer (when scannerEnabled) {
           @if (scannerEnabled) {
             <div class="w-full">
-              <app-barcode-scanner (scanSuccess)="scanSucceeded.emit($event)"></app-barcode-scanner>
+              <app-barcode-scanner (scanSuccess)="onScanResult($event)"></app-barcode-scanner>
             </div>
           }
         }
@@ -201,8 +201,8 @@
               </div>
             </div>
           }
-          @if (!isLoadingList && !isEndList) {
-            <button type="button" (click)="loadMoreRequested.emit()" class="w-full btn-flat-accent">
+          @if (!isLoadingList && hasMoreResults) {
+            <button type="button" (click)="loadMore()" class="w-full btn-flat-accent">
               <mat-icon aria-hidden="true">refresh</mat-icon> Más resultados {{ labelSearch }}
             </button>
           }

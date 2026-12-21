@@ -29,6 +29,7 @@ import { MatAutocompleteTrigger, MatAutocomplete, MatOption } from '@angular/mat
 import { NgClass, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { MatIcon } from '@angular/material/icon';
 import { ProcesoMultipleComponent } from './proceso-multiple.component';
+import type { ProcesoMultipleSearchRequest } from './proceso-multiple.component';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
 import { ImageFormatPipe } from 'app/shared/local-image';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
@@ -38,17 +39,20 @@ import { DocumentCreationHelper } from '../shared/document-creation.helper';
 import { MatDialog } from '@angular/material/dialog';
 import { ProcesoOptionsDialogComponent } from './proceso-options-dialog/proceso-options-dialog.component';
 import { BarcodeScannerComponent } from '../shared/barcode-scanner/barcode-scanner.component';
+import { ProcesoMultipleSearchService } from './proceso-multiple-search.service';
 
 @Component({
   selector: 'app-proceso',
   templateUrl: './proceso.component.html',
   styleUrls: ['./proceso.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, DecimalPipe, TitleCasePipe, ImageFormatPipe, DocumentActionMenuComponent, BarcodeScannerComponent, ProcesoMultipleComponent]
+  imports: [MatFormField, MatLabel, MatInput, MatAutocompleteTrigger, FormsModule, ReactiveFormsModule, NgClass, MatAutocomplete, MatOption, MatPrefix, MatIcon, MatSuffix, DecimalPipe, TitleCasePipe, ImageFormatPipe, DocumentActionMenuComponent, BarcodeScannerComponent, ProcesoMultipleComponent],
+  providers: [ProcesoMultipleSearchService],
 })
 export class ProcesoComponent extends BaseComponent implements OnInit {
   private templateService = inject(TemplateService);
   private api = inject(DocumentApi);
+  private readonly multipleSearch = inject(ProcesoMultipleSearchService);
   private sanitizer = inject(DomSanitizer);
   private notificationCenter = inject(NotificationCenterService);
   private readonly dialog = inject(MatDialog);
@@ -87,26 +91,36 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
   titulo = ''; // lo uso para los campos multiples el titulo
   labelSearch = ''; // lo uso para los campos multiples resumen de busqueda
 
-  // Copiadas de cruds
-  fControlSearch: FormControl; // Texto que digita el usuario para filtrar
-  fControlDateStart: FormControl = new FormControl();
-  fControlDateEnd: FormControl = new FormControl();
-  fControlCheck: FormControl; // Check que indica si se debe realizar una busqueda por codigo exacto
-  pagina = 1; // Indica que pagina estamos buscando
-  cantidadPagina = 30; // Indica cuantos registros estamos buscando por pagina
-  readonly cantidadPaginaOpciones = [30, 50, 100];
-  fControlCantidadPagina = new FormControl(this.cantidadPagina); // Cantidad de registros por pagina
+  // El hijo conserva los filtros y la página solicitada; el padre recibe los resultados del API.
   isLoadingList = signal(false);
-  isEndList = signal(true);
-  dataProvider: PedidoVentaDTO[]; // Conjunto de documentos a visualizar
+  clearExactSearch = 0;
+  private lastSearchRequest: ProcesoMultipleSearchRequest = {
+    page: 1,
+    pageSize: 30,
+    exactCode: false,
+    query: null,
+    dateStart: null,
+    dateEnd: null,
+    active: true,
+    inactive: false,
+    finalized: true,
+  };
 
   get hasSearchPane(): boolean {
     return Boolean((this.data?.expedientes || this.dataProvider) && (this.isEnabled || this.herencia));
   }
 
-  fCheckActivo: FormControl; // Check que indica si se filtra por los activos
-  fCheckInactivo: FormControl; // Check que indica si se debe filtrar por los inactivos
-  fCheckFinalizado: FormControl; // Check que indica si se debe filtrar por los finalizados
+  get dataProvider(): PedidoVentaDTO[] | undefined {
+    return this.multipleSearch.dataProvider;
+  }
+
+  get searchPageResult(): { page: number; hasMore: boolean } | null {
+    return this.multipleSearch.searchPageResult;
+  }
+
+  get isMultipleSearchLoading(): boolean {
+    return this.multipleSearch.isLoading();
+  }
 
   // textoInicial: string; // Usado para colocar el texto incial de los fomrularios nuevos, ejemplo un cliente buscado no encontrado
 
@@ -245,13 +259,6 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
         this.fControl.setValue(null);
       }
       this.filterAvailableDocuments(value);
-    });
-    this.fControlCantidadPagina.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((cantidad) => {
-      if (!cantidad || cantidad === this.cantidadPagina) { return; }
-      this.cantidadPagina = cantidad;
-      this.pagina = 1;
-      this.isEndList.set(false);
-      this.listar(1);
     });
     this.iniciar();
   }
@@ -551,7 +558,7 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
       return;
     }
     if (this.herencia) {
-      this.listar(this.pagina);
+      this.listar({ ...this.lastSearchRequest, page: 1 });
       return;
     }
     const filtro: PedidoVentaCaracteristicaFilterDTO = new PedidoVentaCaracteristicaFilterDTO();
@@ -681,21 +688,6 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
   }
 
   incluirOpcion() {
-    this.fControlSearch = new FormControl();
-    this.fControlDateStart = new FormControl();
-    this.fControlDateEnd = new FormControl();
-    this.fControlCheck = new FormControl();
-    this.fCheckActivo = new FormControl(true);
-    this.fCheckInactivo = new FormControl();
-    // Lo quite porque en roa cierre de vales no queria que viniera por defecto
-    // pero debi volverlo a colocar toca buscar otra estrategia
-    this.fCheckFinalizado = new FormControl(true);
-    if (this.isEnabled) {
-      if (this.solicitarFechas) {
-        this.fControlDateStart.setValue(new Date());
-        this.fControlDateEnd.setValue(new Date());
-      }
-    }
     this.colocarTituloDisponibles();
     if (this.herencia) {
       if (this.data.documento) {
@@ -860,10 +852,7 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
         for (let j = 0; j < this.dataProvider.length; j++) {
           const doc = this.dataProvider[j];
           if (exp.llaveTabla === doc.llaveTabla) {
-            const index = this.dataProvider.indexOf(doc, 0);
-            if (index > -1) {
-              this.dataProvider.splice(index, 1);
-            }
+            this.multipleSearch.removeAvailable(doc);
             break;
           }
         }
@@ -877,18 +866,12 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
       this.data.expedientes = [];
     }
     this.data.expedientes.push(p);
-    const index = this.dataProvider.indexOf(p, 0);
-    if (index > -1) {
-      this.dataProvider.splice(index, 1);
-    }
+    this.multipleSearch.removeAvailable(p);
     this.actualizar();
   }
 
   retirarProceso(p: PedidoVentaDTO): void {
-    if (!this.dataProvider) {
-      this.dataProvider = [];
-    }
-    this.dataProvider.unshift(p);
+    this.multipleSearch.addAvailable(p);
     const index = this.data.expedientes.indexOf(p, 0);
     if (index > -1) {
       this.data.expedientes.splice(index, 1);
@@ -1282,10 +1265,7 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
             nFilter.valorOpcion = documentoCreado.llaveTabla;
             this.procesarCampo(nFilter);
           } else if (this.tipoMultiple) {
-            if (!this.dataProvider) { this.dataProvider = []; }
-            if (res.llaveTabla && !this.dataProvider.some((doc) => doc.llaveTabla === res.llaveTabla)) {
-              this.dataProvider.unshift(res);
-            }
+            this.multipleSearch.addAvailableIfMissing(res);
             this.limpiarRepetidos();
             this.actualizar();
           } else {
@@ -1401,43 +1381,38 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
     }
   }
 
-  //// COPIADO  De LIST
-  listar(_pagina: number) {
-    if (this.isLoadingList() || this.isLoading()) {
+  listar(request: ProcesoMultipleSearchRequest = { ...this.lastSearchRequest, page: 1 }) {
+    if (this.isLoadingList() || this.multipleSearch.isLoading() || this.isLoading()) {
       return;
     }
+    this.lastSearchRequest = request;
     const entity: PedidoVentaFilterDTO = new PedidoVentaFilterDTO();
     //Para los campos herencia simple no se agregan las opciones de filtro
-    if (this.fControlCheck) {
-      // Valido Fechas
-      if (this.fControlCheck.value) {
-        if (!this.fControlSearch.value) {
-          this.notificationCenter.fire('Campo requerido', 'Seleccionaste la opcion de buscar por codigo exacto, Por favor coloca el nombre del documento para ayudarte ', 'warning');
-          return;
+    if (request.exactCode) {
+      if (!request.query) {
+        this.notificationCenter.fire('Campo requerido', 'Seleccionaste la opcion de buscar por codigo exacto, Por favor coloca el nombre del documento para ayudarte ', 'warning');
+        return;
+      }
+      entity.nombre = request.query;
+      entity.estado = StatesEnum.ACTIVE + ";" + StatesEnum.INACTIVE + ";" + StatesEnum.FINALIZADO;
+      entity.filtroParametro = null!;
+    } else {
+      entity.nombre = null!;
+      entity.filtroParametro = request.query!;
+      if (request.dateStart) {
+        const startDate = new Date(request.dateStart);
+        startDate.setHours(0, 0, 0, 0);
+        let endDate = new Date(request.dateStart);
+        if (request.dateEnd) {
+          endDate = new Date(request.dateEnd);
+          endDate.setHours(0, 0, 0, 0);
         }
-        entity.nombre = this.fControlSearch.value;
-        entity.estado = StatesEnum.ACTIVE + ";" + StatesEnum.INACTIVE + ";" + StatesEnum.FINALIZADO;
-        entity.filtroParametro = null!;
-      } else {
-        entity.nombre = null!;
-        entity.filtroParametro = this.fControlSearch.value;
-        if (this.fControlDateStart.value) {
-          const startDate = new Date(this.fControlDateStart.value);
-          startDate.setHours(0, 0, 0, 0);
-          let endDate = new Date(this.fControlDateStart.value);
-          if (this.fControlDateEnd.value) {
-            endDate = new Date(this.fControlDateEnd.value);
-            endDate.setHours(0, 0, 0, 0);
-          }
-          endDate.setDate(endDate.getDate() + 1);
-          entity.fechaMin = startDate;
-          entity.fechaMax = endDate;
-        } else {
-          if (this.solicitarFechas) {
-            alert('Selecciona fechas');
-            return;
-          }
-        }
+        endDate.setDate(endDate.getDate() + 1);
+        entity.fechaMin = startDate;
+        entity.fechaMax = endDate;
+      } else if (this.solicitarFechas) {
+        alert('Selecciona fechas');
+        return;
       }
     }
 
@@ -1509,68 +1484,43 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
       entity.plantilla = this.plantilla.llaveTabla;
     }
     // Paginacion
-    if (_pagina === 1) {
-      this.dataProvider = [];
-      this.isEndList.set(false);
-      this.pagina = 1;
-    }
-    entity.paginacionRegistroInicial = this.cantidadPagina * (_pagina - 1);
-    entity.paginacionRegistroFinal = this.cantidadPagina;
+    entity.paginacionRegistroInicial = request.pageSize * (request.page - 1);
+    entity.paginacionRegistroFinal = request.pageSize;
     if (!this.herencia) {
       entity.estado = StatesEnum.ACTIVE;
     } else {
       entity.estado = '';
-      if (this.fCheckActivo && this.fCheckActivo.value) { entity.estado = entity.estado + ";" + StatesEnum.ACTIVE; }
-      if (this.fCheckInactivo && this.fCheckInactivo.value) { entity.estado = entity.estado + ";" + StatesEnum.INACTIVE; }
-      if (this.fCheckFinalizado && this.fCheckFinalizado.value) { entity.estado = entity.estado + ";" + StatesEnum.FINALIZADO; }
+      if (request.active) { entity.estado = entity.estado + ";" + StatesEnum.ACTIVE; }
+      if (request.inactive) { entity.estado = entity.estado + ";" + StatesEnum.INACTIVE; }
+      if (request.finalized) { entity.estado = entity.estado + ";" + StatesEnum.FINALIZADO; }
       if (entity.estado === '') { entity.estado = entity.estado + ";" + StatesEnum.ACTIVE; }
     }
     entity.estadoExpediente = null!;
-    this.isLoadingList.set(true);
-    this.api.listarDocumentos(entity)
+    this.multipleSearch.search(entity, request.page, request.pageSize)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (dataResult: PedidoVentaDTO[]) => {
-          if (!dataResult ) {dataResult = []; }
-          if (this.pagina === 1) {
-            this.dataProvider = dataResult;
-          } else {
-            this.dataProvider = this.dataProvider.concat(dataResult);
-          }
-          if (dataResult && dataResult.length === this.cantidadPagina) {
-            this.pagina++;
-          } else {
-            this.isEndList.set(true);
-            this.pagina = 1;
-          }
-          this.isLoadingList.set(false);
+        next: (results: PedidoVentaDTO[]) => {
           this.limpiarRepetidos();
-          if (this.fControlCheck) {
-            if (this.fControlCheck.value) {
-              if (this.dataProvider.length === 0) {
-                this.notificationCenter.fire('Sin resultados', 'No encontramos resultados que concuerden con tu busqueda ' + this.fControlSearch.value, 'info');
-                this.fControlSearch.setValue(null);
-              } else {
-                if (this.dataProvider.length === 1) {
-                  this.agregarProceso(this.dataProvider[0]);
-                  this.fControlSearch.setValue(null);
-                }
-              }
+          if (request.exactCode) {
+            if (results.length === 0) {
+              this.notificationCenter.fire('Sin resultados', 'No encontramos resultados que concuerden con tu busqueda ' + request.query, 'info');
+              this.clearExactSearch++;
+            } else if (results.length === 1) {
+              this.agregarProceso(results[0]);
+              this.clearExactSearch++;
             }
-          } else {
-            //aqui ingresan solmanete los de herencia sencillos (no multiples)
-            if (this.dataProvider.length === 0) {
+          } else if (!this.tipoMultiple && this.herencia) {
+            if (results.length === 0) {
               this.sendCreate();
             } else {
-              this.openDialog(this.dataProvider[0]);
+              this.openDialog(results[0]);
             }
           }
-          this.labelSearch = this.generateLabelToList(this.dataProvider);
+          this.labelSearch = this.generateLabelToList(results);
         },
         error: () => {
-          this.isLoadingList.set(false);
-          if (this.fControlCheck) {
-            this.fControlSearch.setValue(null);
+          if (request.exactCode) {
+            this.clearExactSearch++;
           }
         },
       });
@@ -1590,17 +1540,12 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
         this.fControl.setValue(resultString);
       }
       this.gestionarKeyUpTexto()
-    } else {
-      this.fControlSearch.setValue(resultString);
-      this.listar(1);
     }
   }
 
   toogleScanner() {
     this.scannerEnabled = !this.scannerEnabled;
     if (this.scannerEnabled) {
-      if (this.fControlCheck) { this.fControlCheck.setValue(true); }
-      if (this.fControlSearch) { this.fControlSearch.setValue(null); }
       if (this.fControl) { this.fControl.setValue(null); }
       this.inputModeText = 'none';
     } else {
@@ -1614,7 +1559,9 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
         const element = this.dataProvider[index];
         this.agregarProceso(element);
       }
-      this.listar(this.pagina);
+      if (this.searchPageResult?.hasMore) {
+        this.listar({ ...this.lastSearchRequest, page: this.searchPageResult.page + 1 });
+      }
     }
   }
 
