@@ -19,6 +19,41 @@ import { NotificationCenterService } from 'app/notification/business/notificatio
     canvas {
       touch-action: none; /* evita scroll en móviles */
     }
+
+    .image-zoom-container img {
+      transform-origin: center;
+      transition: transform 200ms ease-out;
+    }
+
+    .image-zoom-container.is-zoomed img,
+    .image-zoom-container.is-panning img {
+      transform: translate(var(--pan-x), var(--pan-y)) scale(var(--zoom-scale));
+      z-index: 10;
+      cursor: grab;
+    }
+
+    .image-zoom-container {
+      cursor: zoom-in;
+    }
+
+    .image-zoom-container.is-zoomed {
+      cursor: grab;
+    }
+
+    .image-zoom-container.is-panning img {
+      cursor: grabbing;
+      transition: none;
+    }
+
+    .image-zoom-container.is-panning {
+      z-index: 10;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .image-zoom-container img {
+        transition: none;
+      }
+    }
   `],
     changeDetection: ChangeDetectionStrategy.Eager,
     imports: [FormsModule,MatIcon,TitleCasePipe,ImageFormatPipe]
@@ -36,6 +71,21 @@ export class ArchivoComponent extends BaseComponent implements OnInit {
 
   multipleFiles = signal(false);
   isDraggingFiles = signal(false);
+  readonly imageZoomLevels = [2, 4, 8] as const;
+  readonly imageZoom = signal(2);
+  readonly imagePan = signal({ x: 0, y: 0 });
+  readonly zoomedImage = signal<unknown | null>(null);
+  readonly activePanItem = signal<unknown | null>(null);
+  isImagePanning = signal(false);
+  private imagePanMoved = false;
+  private ignoreNextZoomClick = false;
+  private imagePanStart: {
+    pointerId: number;
+    pointerX: number;
+    pointerY: number;
+    panX: number;
+    panY: number;
+  } | null = null;
   validateOrientation: string;
   firma = signal(false);
   maximoSize: number;
@@ -67,6 +117,86 @@ export class ArchivoComponent extends BaseComponent implements OnInit {
         this.resizeCanvas();
     });
   }
+
+  setImageZoom(level: number): void {
+    this.imageZoom.set(level);
+    this.imagePan.set({ x: 0, y: 0 });
+  }
+
+  isImageZoomed(item: unknown): boolean {
+    return this.zoomedImage() === item;
+  }
+
+  toggleImageZoom(item: unknown): void {
+    if (this.ignoreNextZoomClick) {
+      this.ignoreNextZoomClick = false;
+      return;
+    }
+
+    this.zoomedImage.set(this.isImageZoomed(item) ? null : item);
+    this.imagePan.set({ x: 0, y: 0 });
+  }
+
+  startImagePan(event: PointerEvent, item: unknown): void {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !this.isImageZoomed(item)) {
+      return;
+    }
+
+    const container = event.currentTarget as HTMLElement;
+    if (event.target !== container.querySelector('img')) {
+      return;
+    }
+
+    event.preventDefault();
+    this.imagePanMoved = false;
+    this.activePanItem.set(item);
+    this.imagePanStart = {
+      pointerId: event.pointerId,
+      pointerX: event.clientX,
+      pointerY: event.clientY,
+      panX: this.imagePan().x,
+      panY: this.imagePan().y
+    };
+    container.setPointerCapture(event.pointerId);
+    this.isImagePanning.set(true);
+  }
+
+  moveImagePan(event: PointerEvent): void {
+    const start = this.imagePanStart;
+    if (!start || event.pointerId !== start.pointerId) {
+      return;
+    }
+
+    const container = event.currentTarget as HTMLElement;
+    const image = container.querySelector('img');
+    if (!image) {
+      return;
+    }
+
+    const scale = this.imageZoom();
+    const maxX = Math.max(0, (image.clientWidth * scale - container.clientWidth) / 2);
+    const maxY = Math.max(0, (image.clientHeight * scale - container.clientHeight) / 2);
+    const x = start.panX + event.clientX - start.pointerX;
+    const y = start.panY + event.clientY - start.pointerY;
+    this.imagePanMoved ||= Math.hypot(event.clientX - start.pointerX, event.clientY - start.pointerY) > 3;
+
+    this.imagePan.set({
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y))
+    });
+  }
+
+  endImagePan(event: PointerEvent): void {
+    if (this.imagePanStart?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    this.ignoreNextZoomClick = event.type === 'pointerup' && this.imagePanMoved;
+    this.imagePanStart = null;
+    this.activePanItem.set(null);
+    this.isImagePanning.set(false);
+  }
+
   ngOnInit(): void {
     super.ngOnInit();
 

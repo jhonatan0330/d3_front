@@ -90,17 +90,52 @@
     }
     @if (files().length !== 0) {
       <section class="space-y-2" [attr.aria-label]="'Archivos de ' + structure.nombre">
-        <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ structure.nombre | titlecase }}</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ structure.nombre | titlecase }}</h3>
+          <div class="flex items-center gap-1" role="group" aria-label="Nivel de zoom de las imágenes">
+            @for (level of imageZoomLevels; track level) {
+              <button
+                type="button"
+                class="min-h-7 rounded border border-gray-300 px-2 text-xs font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                [class.border-sky-600]="imageZoom() === level"
+                [class.bg-sky-600]="imageZoom() === level"
+                [class.text-white]="imageZoom() === level"
+                [attr.aria-pressed]="imageZoom() === level"
+                [attr.aria-label]="'Ampliar imagen a ' + level + 'x'"
+                (click)="setImageZoom(level)"
+              >
+                {{ level }}x
+              </button>
+            }
+          </div>
+        </div>
         <ul class="space-y-2">
           @for (item of files(); track item) {
-            <li class="overflow-hidden rounded border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
+            <li class="relative rounded border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800 hover:z-10">
               @if (item.blob || (!item.blob && item.url && isImage(item.url))) {
-                <div class="flex max-h-72 items-center justify-center bg-gray-50 p-3 dark:bg-gray-900">
+                <button
+                  type="button"
+                  class="image-zoom-container relative flex max-h-72 w-full items-center justify-center border-0 bg-gray-50 p-3 text-left dark:bg-gray-900"
+                  [class.is-zoomed]="isImageZoomed(item)"
+                  [class.is-panning]="isImagePanning() && activePanItem() === item"
+                  [style.--zoom-scale]="imageZoom()"
+                  [style.--pan-x]="imagePan().x + 'px'"
+                  [style.--pan-y]="imagePan().y + 'px'"
+                  [attr.aria-pressed]="isImageZoomed(item)"
+                  [attr.aria-label]="(isImageZoomed(item) ? 'Cerrar zoom de ' : 'Ampliar imagen ') + item.url"
+                  (click)="toggleImageZoom(item)"
+                  (pointerdown)="startImagePan($event, item)"
+                  (pointermove)="moveImagePan($event)"
+                  (pointerup)="endImagePan($event)"
+                  (pointercancel)="endImagePan($event)"
+                  (lostpointercapture)="endImagePan($event)"
+                >
                   @if (item.blob) {
                     <img
                       [src]="item.blob"
                       class="max-h-64 max-w-full object-contain"
                       [alt]="item.url"
+                      draggable="false"
                       (load)="validateOrientationHandler($event.target, item)"
                     />
                   } @else {
@@ -110,9 +145,10 @@
                       [alt]="item.url"
                       loading="lazy"
                       decoding="async"
+                      draggable="false"
                     />
                   }
-                </div>
+                </button>
               }
               <div class="flex min-w-0 items-center gap-2 border-t border-gray-200 px-3 py-2 dark:border-gray-700">
                 @if (item.isLoading) {
