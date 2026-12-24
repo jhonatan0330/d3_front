@@ -34,6 +34,7 @@ export class IndicatorListComponent implements OnInit, AfterViewInit, OnDestroy 
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     filter: IndicatorFilterDTO = {
         key: '',
@@ -54,6 +55,7 @@ export class IndicatorListComponent implements OnInit, AfterViewInit, OnDestroy 
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -80,7 +82,15 @@ export class IndicatorListComponent implements OnInit, AfterViewInit, OnDestroy 
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     onImageError(event: Event): void {
         (event.target as HTMLImageElement).src = 'assets/icons/icon-192x192.png';

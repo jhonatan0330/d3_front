@@ -58,9 +58,19 @@
               <input type="text" [(ngModel)]="valor.usoRelaciones" name="usoRelaciones" maxlength="200" class="w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
+              <label class="form-label">Tipo de Validación</label>
+              <mat-form-field appearance="outline" class="w-full">
+                <mat-select [value]="tipoValidacion" (selectionChange)="onTipoValidacionChange($event.value)">
+                  @for (opcion of opcionesTipoValidacion; track opcion) {
+                    <mat-option [value]="opcion">{{ etiquetasTipoValidacion[opcion] }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div>
               <label class="block text-sm font-semibold mb-1">Valores Permitidos</label>
               <input type="text" [(ngModel)]="valor.valoresPermitidos" name="valoresPermitidos" maxlength="500" placeholder="S=Sumando;;R=Restando" class="w-full border border-gray-300 dark:border-gray-600 rounded px-3 py-2 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Formato: CODIGO=Descripcion;;CODIGO=Descripcion</p>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Detectado: {{ etiquetasTipoValidacion[tipoValidacion] }}. Use LIBRE, CODIGO=Descripcion;;CODIGO=Descripcion (u OPCIONES:...), REGEX:&lt;expresion&gt; o INTERNA:&lt;CAMPO|PROCESO|PLANTILLA|REPORTE|API|USUARIO|CATALOGO|PRODUCTO|TARIFARIO|COLOR|TEMPORIZADOR&gt;</p>
             </div>
           </div>
 

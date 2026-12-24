@@ -31,7 +31,7 @@
   }
 
   @if (hasSearchPane) {
-    <div class="mb-2 grid grid-cols-2 gap-2 lg:hidden" role="group" aria-label="Vista de pedidos">
+    <div class="mb-2 grid grid-cols-2 gap-2 lg:hidden" role="group" aria-label="Vista de cards">
       <button type="button" class="w-full" [class.btn-flat-primary]="mobileProcessTab === 'search'"
         [class.btn-flat]="mobileProcessTab !== 'search'" [attr.aria-pressed]="mobileProcessTab === 'search'"
         (click)="mobileProcessTab = 'search'">
@@ -99,8 +99,8 @@
             }
             @if (isEnabled && dataProvider?.length && !herencia) {
               <button type="button" (click)="addVisibleRequested.emit()" class="ml-1 btn-raised inline-flex items-center gap-1"
-                [attr.aria-label]="'Agregar todos los pedidos visibles: ' + dataProvider.length"
-                [title]="'Agregar todos los pedidos visibles: ' + dataProvider.length">
+                [attr.aria-label]="'Agregar todos los visibles: ' + dataProvider.length"
+                [title]="'Agregar todos los visibles: ' + dataProvider.length">
                 <mat-icon aria-hidden="true">add</mat-icon>
                 <span>Agregar visibles ({{ dataProvider.length }})</span>
               </button>
@@ -134,7 +134,7 @@
         @if (!data.expedientes?.length && dataProvider?.length && !herencia) {
           <div class="w-full rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
             role="status">
-            Aún no has agregado pedidos. Pulsa <strong>Agregar</strong> en cada tarjeta o
+            Aún no has agregado. Pulsa <strong>Agregar</strong> en cada tarjeta o
             <strong>Agregar todos</strong> para incluirlos en la carga.
           </div>
         }
@@ -220,7 +220,7 @@
         [class.mobile-pane-hidden]="hasSearchPane && mobileProcessTab !== 'selected'">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
           role="status" aria-live="polite">
-          <h3 class="m-0 text-sm font-semibold">Pedidos seleccionados</h3>
+          <h3 class="m-0 text-sm font-semibold">Seleccionados</h3>
           <span class="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold dark:bg-emerald-900">
             {{ data.expedientes?.length ?? 0 }}
           </span>
@@ -301,7 +301,7 @@
           </div>
         } @else if (isEnabled) {
           <div class="rounded border border-dashed border-gray-300 px-3 py-6 text-center text-sm text-gray-600 dark:border-gray-600 dark:text-gray-300">
-            Aún no hay pedidos seleccionados. Agrégalos desde el panel de búsqueda.
+            Aún no hay  seleccionados. Agrégalos desde el panel de búsqueda.
           </div>
         }
       </section>

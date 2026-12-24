@@ -68,6 +68,8 @@ let massiveLoadDialogOpening = false;
     imports: [CdkDrag,CdkDragHandle,MatIcon,FormsModule,ReactiveFormsModule,MatFormField,MatInput,MatAutocompleteTrigger,MatAutocomplete,MatOption,MatTooltip,SlicePipe,TitleCasePipe,CurrencyPipe,DatePipe,ImageFormatPipe,DropdownComponent,DropdownItemComponent]
 })
 export class FormComponent implements OnInit, AfterViewInit {
+    private static readonly handledEscapeEvents = new WeakSet<KeyboardEvent>();
+
     data = inject(MAT_DIALOG_DATA, { optional: true });
     dialogRef = inject<MatDialogRef<FormComponent> | null>(MatDialogRef, { optional: true });
     private readonly route = inject(ActivatedRoute);
@@ -1277,9 +1279,17 @@ export class FormComponent implements OnInit, AfterViewInit {
 
     @HostListener('document:keydown', ['$event'])
     handleKeyboardEvent(event: KeyboardEvent) {
-        if (event.key === 'Escape' && this.dialogRef) {
-            this.closeForm(false);
+        if (event.key !== 'Escape' || !this.dialogRef || FormComponent.handledEscapeEvents.has(event)) {
+            return;
         }
+
+        const openDialogs = this.dialog.openDialogs;
+        if (openDialogs[openDialogs.length - 1] !== this.dialogRef) {
+            return;
+        }
+
+        FormComponent.handledEscapeEvents.add(event);
+        this.closeForm(false);
     }
 
     abrirUsuario(pUsuario: string) {

@@ -44,6 +44,7 @@ export class MessageListComponent implements OnInit, AfterViewInit, OnDestroy {
     msgData = signal<MensajeDTO[]>([]);
     msgCurrentPage = signal(0);
     msgHasMore = signal(true);
+    private debounceTimer?: ReturnType<typeof setTimeout>;
     msgFilter: MensajeFilterDTO = {
         estado: 'A',
         fechaMin: undefined,
@@ -74,6 +75,7 @@ export class MessageListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.msgObserver?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadMsgNext(): void {
@@ -97,7 +99,15 @@ export class MessageListComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     }
 
-    onMsgFilterChange(): void { this.reload(); }
+    onMsgFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onMsgFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     reload(): void {
         this.msgCurrentPage.set(0);

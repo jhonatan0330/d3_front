@@ -5,7 +5,13 @@ import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
-import { PropiedadValorDefinidoDTO } from 'app/shared/shared.domain';
+import {
+  OPCIONES_TIPO_VALIDACION,
+  PropiedadValorDefinidoDTO,
+  TIPO_VALIDACION_LABELS,
+  TipoValidacionPropiedad,
+  tipoValidacionPropiedad,
+} from 'app/shared/shared.domain';
 import { PropertyValueService } from 'app/configuration/configuracion.api';
 import { ImageUploaderComponent } from 'app/upload/components/image-uploader/image-uploader.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
@@ -28,6 +34,22 @@ export class PropertyValueFormComponent implements OnInit {
 
     valor: PropiedadValorDefinidoDTO = new PropiedadValorDefinidoDTO();
     cargando = false;
+    readonly opcionesTipoValidacion = OPCIONES_TIPO_VALIDACION;
+    readonly etiquetasTipoValidacion = TIPO_VALIDACION_LABELS;
+
+    get tipoValidacion(): TipoValidacionPropiedad {
+        return tipoValidacionPropiedad(this.valor.valoresPermitidos);
+    }
+
+    onTipoValidacionChange(tipo: TipoValidacionPropiedad): void {
+        if (tipo === 'LIBRE') {
+            this.valor.valoresPermitidos = 'LIBRE';
+        } else if (tipo.startsWith('INTERNA_')) {
+            this.valor.valoresPermitidos = `INTERNA:${tipo.substring('INTERNA_'.length)}`;
+        } else {
+            this.valor.valoresPermitidos = '';
+        }
+    }
 
     ngOnInit(): void {
         if (this.data?.id) {

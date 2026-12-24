@@ -7,10 +7,10 @@
 
       <div class="list-toolbar">
         <div class="list-filters">
-          <mat-form-field appearance="outline" class="w-full"><mat-label>Plantilla Nombre</mat-label><input matInput [(ngModel)]="filter.plantillaNombre" (ngModelChange)="onFilterChange()" placeholder="Filtrar por plantilla nombre" /></mat-form-field>
-          <mat-form-field appearance="outline" class="w-full"><mat-label>Plantilla</mat-label><input matInput [(ngModel)]="filter.plantilla" (ngModelChange)="onFilterChange()" placeholder="Filtrar por plantilla" /></mat-form-field>
-          <mat-form-field appearance="outline" class="w-full"><mat-label>Transición</mat-label><input matInput [(ngModel)]="filter.transicion" (ngModelChange)="onFilterChange()" placeholder="Filtrar por transición" /></mat-form-field>
-          <mat-form-field appearance="outline" class="w-full"><mat-label>Propiedad</mat-label><input matInput [(ngModel)]="filter.propiedad" (ngModelChange)="onFilterChange()" placeholder="Filtrar por propiedad" /></mat-form-field>
+          <mat-form-field appearance="outline" class="w-full"><mat-label>Plantilla Nombre</mat-label><input matInput [(ngModel)]="filter.plantillaNombre" (ngModelChange)="onFilterInput()" placeholder="Filtrar por plantilla nombre" /></mat-form-field>
+          <mat-form-field appearance="outline" class="w-full"><mat-label>Plantilla</mat-label><input matInput [(ngModel)]="filter.plantilla" (ngModelChange)="onFilterInput()" placeholder="Filtrar por plantilla" /></mat-form-field>
+          <mat-form-field appearance="outline" class="w-full"><mat-label>Transición</mat-label><input matInput [(ngModel)]="filter.transicion" (ngModelChange)="onFilterInput()" placeholder="Filtrar por transición" /></mat-form-field>
+          <mat-form-field appearance="outline" class="w-full"><mat-label>Propiedad</mat-label><input matInput [(ngModel)]="filter.propiedad" (ngModelChange)="onFilterInput()" placeholder="Filtrar por propiedad" /></mat-form-field>
           <mat-form-field appearance="outline" class="w-full"><mat-label>Fecha Desde</mat-label><input matInput [matDatepicker]="dp1" [(ngModel)]="filter.fechaMin" (ngModelChange)="onFilterChange()" placeholder="DD/MM/YYYY" /><mat-datepicker-toggle matIconSuffix [for]="dp1"></mat-datepicker-toggle><mat-datepicker #dp1></mat-datepicker></mat-form-field>
           <mat-form-field appearance="outline" class="w-full"><mat-label>Fecha Hasta</mat-label><input matInput [matDatepicker]="dp2" [(ngModel)]="filter.fechaMax" (ngModelChange)="onFilterChange()" placeholder="DD/MM/YYYY" /><mat-datepicker-toggle matIconSuffix [for]="dp2"></mat-datepicker-toggle><mat-datepicker #dp2></mat-datepicker></mat-form-field>
         </div>

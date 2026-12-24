@@ -51,7 +51,7 @@ export class WebServiceListComponent implements OnInit, AfterViewInit, OnDestroy
     wsCurrentPage = signal(0);
     wsHasMore = signal(true);
     wsFilter: WebServiceFilterDTO = { estado: 'A', nombre: '', codigo: '',  tipo: '', nodoSuperior: '', paginacionRegistroInicial: 0, paginacionRegistroFinal: 25, filtroParametro: '', llaveTabla: '' };
-    private debounceTimer: any;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     ngOnInit(): void {
         this.loadWsNext();
@@ -94,8 +94,15 @@ export class WebServiceListComponent implements OnInit, AfterViewInit, OnDestroy
         this.loadWsNext();
     }
 
-    onWsFilterChange(): void { this.reload(); }
-    onWsFilterInput(): void { clearTimeout(this.debounceTimer); this.debounceTimer = setTimeout(() => { this.reload(); }, 200); }
+    onWsFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onWsFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     openForm(item?: WebServiceDTO): void {
         const dialogRef = this.dialog.open(WebServiceFormComponent, {

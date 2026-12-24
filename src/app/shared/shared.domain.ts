@@ -99,6 +99,80 @@ export class PropiedadValorDefinidoDTO extends BasicDTO {
   privada: boolean;
 }
 
+export type TipoValidacionPropiedad =
+  | 'LIBRE'
+  | 'VALORES_PERMITIDOS'
+  | 'REGEX'
+  | 'INTERNA_CAMPO'
+  | 'INTERNA_PROCESO'
+  | 'INTERNA_PLANTILLA'
+  | 'INTERNA_REPORTE'
+  | 'INTERNA_API'
+  | 'INTERNA_USUARIO'
+  | 'INTERNA_CATALOGO'
+  | 'INTERNA_PRODUCTO'
+  | 'INTERNA_TARIFARIO'
+  | 'INTERNA_COLOR'
+  | 'INTERNA_TEMPORIZADOR';
+
+export const TIPO_VALIDACION_LABELS: Record<TipoValidacionPropiedad, string> = {
+  LIBRE: 'Libre',
+  VALORES_PERMITIDOS: 'Opciones permitidas',
+  REGEX: 'Expresión regular',
+  INTERNA_CAMPO: 'Interna: Campo',
+  INTERNA_PROCESO: 'Interna: Proceso',
+  INTERNA_PLANTILLA: 'Interna: Plantilla',
+  INTERNA_REPORTE: 'Interna: Reporte',
+  INTERNA_API: 'Interna: API',
+  INTERNA_USUARIO: 'Interna: Usuario',
+  INTERNA_CATALOGO: 'Interna: Catálogo',
+  INTERNA_PRODUCTO: 'Interna: Producto',
+  INTERNA_TARIFARIO: 'Interna: Tarifario',
+  INTERNA_COLOR: 'Interna: Color',
+  INTERNA_TEMPORIZADOR: 'Interna: Temporizador',
+};
+
+export const OPCIONES_TIPO_VALIDACION: TipoValidacionPropiedad[] = [
+  'LIBRE',
+  'VALORES_PERMITIDOS',
+  'REGEX',
+  'INTERNA_CAMPO',
+  'INTERNA_PROCESO',
+  'INTERNA_PLANTILLA',
+  'INTERNA_REPORTE',
+  'INTERNA_API',
+  'INTERNA_USUARIO',
+  'INTERNA_CATALOGO',
+  'INTERNA_PRODUCTO',
+  'INTERNA_TARIFARIO',
+  'INTERNA_COLOR',
+  'INTERNA_TEMPORIZADOR',
+];
+
+export function tipoValidacionPropiedad(valoresPermitidos?: string | null): TipoValidacionPropiedad {
+  const texto = (valoresPermitidos ?? '').trim();
+  if (!texto || texto.toUpperCase() === 'LIBRE') return 'LIBRE';
+  if (texto.startsWith('INTERNA:')) {
+    const sufijo = texto.substring('INTERNA:'.length).trim().toUpperCase();
+    const tipo = `INTERNA_${sufijo}` as TipoValidacionPropiedad;
+    return TIPO_VALIDACION_LABELS[tipo] ? tipo : 'LIBRE';
+  }
+  if (texto.startsWith('OPCIONES:')) return 'VALORES_PERMITIDOS';
+  if (texto.startsWith('REGEX:')) return 'REGEX';
+  const partes = texto.split(';;');
+  const esOpciones = partes.every((parte) => {
+    const posicionIgual = parte.indexOf('=');
+    return posicionIgual > 0
+      && parte.substring(0, posicionIgual).trim() !== ''
+      && parte.substring(posicionIgual + 1).trim() !== '';
+  });
+  return esOpciones ? 'VALORES_PERMITIDOS' : 'REGEX';
+}
+
+export function etiquetaValidacionPropiedad(valoresPermitidos?: string | null): string {
+  return TIPO_VALIDACION_LABELS[tipoValidacionPropiedad(valoresPermitidos)];
+}
+
 export class PropiedadFilterDTO extends BasicFilterDTO {
   propiedadValor: string;
   tipo: string;

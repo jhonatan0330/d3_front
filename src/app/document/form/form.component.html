@@ -245,40 +245,64 @@
           }
           <!-- Acciones -->
           @if (!isLoading()) {
-            <div class="p-1 w-full justify-between flex flex-wrap">
-              <!-- Botones de transiciones -->
-              @for (t of transiciones(); track t) {
-                <a (click)="crearPlantilla(t.plantilla, (t.documentToTransition==null)?pedido()!:t.documentToTransition)" class="cursor-pointer flex-auto">
-                  <div class="p-1 w-full h-full items-center flex justify-center">
-                    <img class="max-h-8" src="{{ t.imagen | imageFormat }}" [matTooltip]="t.nombre" />
-                    <div class="pl-2 text-sm font-bold">{{ t.nombre }}</div>
-                  </div>
-                </a>
-              }
-              <!-- Botones de reportes -->
-              @for (r of reportes(); track r) {
-                <a (click)="showReport(r)" class="cursor-pointer flex-auto">
-                  <div class="p-1 w-full h-full items-center flex justify-center">
-                    <div class="flex shrink-0 items-center justify-center h-8 w-8 rounded-full bg-gray-400">
-                      <mat-icon class="icon-size-5 text-white" svgIcon="heroicons_outline:printer"></mat-icon>
+            <section
+              class="mb-2 mt-1 rounded-xl border border-slate-200 bg-slate-50/80 p-2 shadow-sm dark:border-gray-700 dark:bg-gray-800/60"
+              aria-label="Acciones del documento">
+              <div class="mb-2 flex items-center gap-2 px-1">
+                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                  Acciones
+                </span>
+                <div class="h-px flex-1 bg-slate-200 dark:bg-gray-700"></div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+                <!-- Botones de transiciones -->
+                @for (t of transiciones(); track t) {
+                  <button
+                    type="button"
+                    (click)="crearPlantilla(t.plantilla, (t.documentToTransition==null)?pedido()!:t.documentToTransition)"
+                    class="group flex min-h-14 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-gray-700 dark:bg-gray-900 lg:flex-1 lg:basis-40"
+                    [matTooltip]="t.nombre"
+                    [attr.aria-label]="t.nombre">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <img class="h-7 max-h-7 w-7 max-w-7 object-contain" [src]="t.imagen | imageFormat" [alt]="t.nombre" />
                     </div>
-                    <div class="pl-2 text-sm font-bold">{{ r.nombre | slice: 0:30 }}</div>
+                    <span class="min-w-0 flex-1 text-xs font-bold leading-tight text-slate-700 dark:text-slate-200">
+                      {{ t.nombre }}
+                    </span>
+                  </button>
+                }
+
+                <!-- Botones de reportes -->
+                @for (r of reportes(); track r) {
+                  <button
+                    type="button"
+                    (click)="showReport(r)"
+                    class="group flex min-h-14 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-gray-700 dark:bg-gray-900 lg:flex-1 lg:basis-40"
+                    [attr.aria-label]="r.nombre">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-600 text-white transition group-hover:bg-primary">
+                      <mat-icon class="icon-size-5" svgIcon="heroicons_outline:printer"></mat-icon>
+                    </div>
+                    <span class="min-w-0 flex-1 truncate text-xs font-bold leading-tight text-slate-700 dark:text-slate-200">
+                      {{ r.nombre | slice: 0:30 }}
+                    </span>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  (click)="showTrace()"
+                  class="group flex min-h-14 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:border-gray-700 dark:bg-gray-900 lg:flex-1 lg:basis-40"
+                  aria-label="Ver historial del documento">
+                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-600 text-white transition group-hover:bg-primary">
+                    <mat-icon class="icon-size-5" svgIcon="heroicons_outline:clock"></mat-icon>
                   </div>
-                </a>
-              }
-              <!-- Boton de historial
-              <button (click)="showTrace()" class="flex-auto btn-flat-primary">
-                <mat-icon svgIcon="heroicons_outline:clock"></mat-icon> Historial
-              </button> -->
-              <a class="cursor-pointer flex-auto" (click)="showTrace()">
-                <div class="p-1 w-full h-full items-center flex justify-center">
-                  <div class="flex shrink-0 items-center justify-center h-8 w-8 rounded-full bg-gray-400">
-                    <mat-icon class="icon-size-5 text-white" svgIcon="heroicons_outline:clock"> </mat-icon>
-                  </div>
-                  <div class="pl-2 text-sm font-bold">HISTORIAL</div>
-                </div>
-              </a>
-            </div>
+                  <span class="min-w-0 flex-1 text-xs font-bold leading-tight text-slate-700 dark:text-slate-200">
+                    HISTORIAL
+                  </span>
+                </button>
+              </div>
+            </section>
           }
         </div>
       }

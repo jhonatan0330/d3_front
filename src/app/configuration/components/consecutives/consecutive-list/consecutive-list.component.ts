@@ -38,6 +38,7 @@ export class ConsecutiveListComponent implements OnInit, AfterViewInit, OnDestro
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     manualFilter: string = '';
 
@@ -65,6 +66,7 @@ export class ConsecutiveListComponent implements OnInit, AfterViewInit, OnDestro
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -91,7 +93,15 @@ export class ConsecutiveListComponent implements OnInit, AfterViewInit, OnDestro
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     onManualFilterChange(): void {
         this.filter.manualFilter = this.manualFilter === 'true' ? true : this.manualFilter === 'false' ? false : undefined;

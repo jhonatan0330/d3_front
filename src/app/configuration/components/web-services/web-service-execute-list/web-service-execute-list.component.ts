@@ -46,6 +46,7 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
     execData = signal<WebServiceEjecucionDTO[]>([]);
     execCurrentPage = signal(0);
     execHasMore = signal(true);
+    private debounceTimer?: ReturnType<typeof setTimeout>;
     execFilter: WebServiceEjecucionFilterDTO = { servicio: '', usuario: '', fechaEjecucionMin: undefined, fechaEjecucionMax: undefined, documento: '', modificador: '', transaccion: '', entrada: '', salida: '', masivo: '', textoRespuesta: '', sincrona: '', conError: false, paginacionRegistroInicial: 0, paginacionRegistroFinal: 25, filtroParametro: '', llaveTabla: '', estado: 'A' };
     execDisplayedColumns = ['servicio', 'usuario', 'fechaEjecucion', 'documentoNombre', 'entrada', 'salida', 'error', 'sincrona', 'acciones'];
 
@@ -62,6 +63,7 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
 
     ngOnDestroy(): void {
         this.execObserver?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadExecNext(): void {
@@ -102,7 +104,15 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
         }
     }
 
-    onExecFilterChange(): void { this.reload(); }
+    onExecFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onExecFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     retryExecution(exec: WebServiceEjecucionDTO): void {
         this.notificationCenter.fire({

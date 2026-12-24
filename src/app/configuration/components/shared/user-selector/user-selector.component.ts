@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,7 +11,7 @@ import { ConfigUserService } from 'app/configuration/configuracion.api';
     imports: [CommonModule, FormsModule, MatIconModule],
     templateUrl: './user-selector.component.html'
 })
-export class UserSelectorComponent implements OnInit {
+export class UserSelectorComponent implements OnInit, OnDestroy {
     private configUserService = inject(ConfigUserService);
 
     @Input() label = 'Usuario';
@@ -22,12 +22,16 @@ export class UserSelectorComponent implements OnInit {
     displayValue = '';
     usuarios: UsuarioDTO[] = [];
     showDropdown = false;
-    private debounceTimer: any;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     ngOnInit(): void {
         if (this.value) {
             this.loadUserDisplay(this.value);
         }
+    }
+
+    ngOnDestroy(): void {
+        clearTimeout(this.debounceTimer);
     }
 
     onInput(event: Event): void {
@@ -37,7 +41,7 @@ export class UserSelectorComponent implements OnInit {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = setTimeout(() => {
             this.searchUsers(value);
-        }, 200);
+        }, 1000);
     }
 
     onFocus(): void {

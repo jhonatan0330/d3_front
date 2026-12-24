@@ -54,7 +54,7 @@ export class RelationFormComponent implements OnInit {
 
     constructor() {
         this.plantillaSearch$.pipe(
-            debounceTime(250),
+            debounceTime(1000),
             distinctUntilChanged(),
             switchMap((texto) => {
                 const termino = texto.trim();

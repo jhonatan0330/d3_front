@@ -4,8 +4,8 @@
       <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
     </div>
   }
-  @if (messageHTML) {
-    <div class="w-full" [innerHTML]="messageHTML"></div>
+  @if (messageHTML()) {
+    <div class="w-full py-2" [innerHTML]="messageHTML()"></div>
   }
   <!-- Campos unicos -->
   @if (!herencia && !multiple) {

@@ -11,6 +11,7 @@ import { MatIcon } from '@angular/material/icon';
 import { TitleCasePipe } from '@angular/common';
 import { UploadService } from 'app/upload/upload.api';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
+import { PedidoVentaCaracteristicaDTO } from 'app/document/document.types';
 
 @Component({
     selector: 'app-archivo',
@@ -63,6 +64,7 @@ export class ArchivoComponent extends BaseComponent implements OnInit {
   private imageCompress = inject(NgxImageCompressService);
   private ls = inject(LocalStoreService);
   private notificationCenter = inject(NotificationCenterService);
+  private readonly notifiedDependencies = new Set<string>();
 
   readonly signatureCanvas = viewChild<ElementRef<HTMLCanvasElement>>('signatureCanvas');
   signaturePad?: SignaturePad;
@@ -88,6 +90,7 @@ export class ArchivoComponent extends BaseComponent implements OnInit {
   } | null = null;
   validateOrientation: string;
   firma = signal(false);
+  saveToSelect = false;
   maximoSize: number;
   porcentajeCalidad: number | undefined;
   source = signal<string | null>(null);
@@ -208,6 +211,7 @@ export class ArchivoComponent extends BaseComponent implements OnInit {
     this.allowUrlTextFromUser.set(
       this.obtenerPropiedad(PlantillaHelper.ARCHIVO_URL_USUARIO) != null);
     this.firma.set(this.obtenerPropiedad(PlantillaHelper.ARCHIVO_FIRMA) != null);
+    this.saveToSelect = !this.isEmpty(this.obtenerValor(PlantillaHelper.SAVE_TO_SELECT));
     this.validateOrientation = this.obtenerValor(
       PlantillaHelper.VALIDATE_ORIENTATION
     );
@@ -516,6 +520,7 @@ resizeCanvas(): void {
               : file
           ));
           this.actualizar();
+          this.saveFormAfterSelection();
           // this.currentIndex = this.currentIndex + 1;
           // this.uploadFileToActivity();
           
@@ -648,11 +653,45 @@ resizeCanvas(): void {
     document.getElementById(this.structure.llaveTabla + '_file')?.click();
   }
 
+  private saveFormAfterSelection(): void {
+    if (this.saveToSelect && this.form && !this.hasPendingLoadFiles()) {
+      this.form.submit();
+    }
+  }
+
+  override notificarModificacion(campoFiltro: PedidoVentaCaracteristicaDTO): void {
+    const fieldKey = campoFiltro.campoDTO?.llaveTabla ?? campoFiltro.campo;
+    if (!fieldKey || !this.relatedFields?.some(field => field.valor === fieldKey)) {
+      return;
+    }
+
+    this.notifiedDependencies.add(fieldKey);
+    if (!this.relatedFields.every(field => this.notifiedDependencies.has(field.valor))) {
+      return;
+    }
+
+    const allDependenciesSelected = this.relatedFields.every(field =>
+      this.data.dependientes?.some(dependent =>
+        (dependent.campoDTO?.llaveTabla ?? dependent.campo) === field.valor &&
+        !!dependent.valorOpcion
+      )
+    );
+    if (!allDependenciesSelected) {
+      return;
+    }
+
+    this.notifiedDependencies.clear();
+    if (this.isEnabled && !this.isEnd() && !this.isLoading()) {
+      this.onClickExternal();
+    }
+  }
+
   onClickLoadUrl() {
     if (this.isLoadingUrl()) {
       this.source.set(this.urlText);
       this.actualizarVista();
       this.actualizar();
+      this.saveFormAfterSelection();
     }
     this.isLoading.set(!this.isLoadingUrl());
     this.isLoadingUrl.set(!this.isLoadingUrl());

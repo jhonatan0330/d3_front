@@ -11,7 +11,7 @@
   <div class="list-toolbar bg-gray-50 dark:bg-gray-900">
     <div class="list-filters">
       <mat-form-field appearance="outline" class="w-full sm:col-span-2"><mat-label>Nombre o código</mat-label><input
-          matInput [(ngModel)]="filter.filtroParametro" (ngModelChange)="onFilterChange()"
+          matInput [(ngModel)]="filter.filtroParametro" (ngModelChange)="onFilterInput()"
           placeholder="Filtrar por nombre o código" /></mat-form-field>
       <mat-form-field appearance="outline" class="w-full"><mat-label>Tipo</mat-label><mat-select
           [(ngModel)]="filter.tipo" (ngModelChange)="onFilterChange()"><mat-option

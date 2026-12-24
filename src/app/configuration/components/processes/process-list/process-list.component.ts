@@ -73,6 +73,7 @@ export class ProcessListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -170,8 +171,19 @@ export class ProcessListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.refreshTreeNodes();
     }
 
-    onFilterChange(): void { this.reload(); if (this.activeTab() === 1) this.loadTree(); }
-    onFilterInput(): void { clearTimeout(this.debounceTimer); this.debounceTimer = setTimeout(() => { this.reload(); }, 200); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+        if (this.activeTab() === 1) this.loadTree();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => {
+            this.reload();
+            if (this.activeTab() === 1) this.loadTree();
+        }, 1000);
+    }
 
     openForm(item?: ProcesoDTO): void {
         const dialogRef = this.dialog.open(ProcessFormComponent, { width: '900px', maxWidth: '95vw', maxHeight: '95vh', disableClose: true, data: item ? { id: item.llaveTabla } : null });

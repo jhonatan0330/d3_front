@@ -131,7 +131,7 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
 
   inputModeText = 'text';
   errorMessage: string = null!;
-  messageHTML: SafeHtml;
+  messageHTML = signal<SafeHtml | null>(null);
 
   autoCompleteDisplay(item: PedidoVentaDTO): string {
     if (!item) {
@@ -242,10 +242,14 @@ export class ProcesoComponent extends BaseComponent implements OnInit {
     )
       .subscribe((result) => {
         if (result.found) {
-          this.messageHTML = this.sanitizer.bypassSecurityTrustHtml(result.res.comment ?? '');
+          this.messageHTML.set(this.sanitizer.bypassSecurityTrustHtml(result.res.comment ?? ''));
+        } else {
+          this.messageHTML.set(null);
         }
-        this.actualizar();
       });
+    this.fControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.actualizar());
     this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
       if (typeof value !== 'string') {
         return;

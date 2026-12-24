@@ -8,7 +8,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
 import { DropdownItemComponent } from 'app/shared/components/dropdown/dropdown-item/dropdown-item.component';
-import { PropiedadValorDefinidoDTO, PropiedadValorDefinidoFilterDTO } from 'app/shared/shared.domain';
+import {
+  etiquetaValidacionPropiedad,
+  PropiedadValorDefinidoDTO,
+  PropiedadValorDefinidoFilterDTO,
+  tipoValidacionPropiedad,
+} from 'app/shared/shared.domain';
 import { PropertyValueService } from 'app/configuration/configuracion.api';
 import { PropertyValueFormComponent } from '../property-value-form/property-value-form.component';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
@@ -39,6 +44,7 @@ export class PropertyValueListComponent implements OnInit, AfterViewInit, OnDest
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     filter: PropiedadValorDefinidoFilterDTO = {
         estado: 'A',
@@ -62,6 +68,7 @@ export class PropertyValueListComponent implements OnInit, AfterViewInit, OnDest
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -88,7 +95,15 @@ export class PropertyValueListComponent implements OnInit, AfterViewInit, OnDest
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     getOrigenLabel(origen: string): string {
         const labels: Record<string, string> = { 'C': 'Campo', 'L': 'Plantilla', 'P': 'Proceso', 'D': 'Documento' };
@@ -98,6 +113,18 @@ export class PropertyValueListComponent implements OnInit, AfterViewInit, OnDest
     getOrigenBadge(origen: string): string {
         const badges: Record<string, string> = { 'C': 'badge-origen-c', 'L': 'badge-origen-l', 'P': 'badge-origen-p', 'D': 'badge-origen-d' };
         return badges[origen] || 'badge-secondary';
+    }
+
+    getEtiquetaValidacion(valoresPermitidos?: string): string {
+        return etiquetaValidacionPropiedad(valoresPermitidos);
+    }
+
+    getValidacionBadge(valoresPermitidos?: string): string {
+        const tipo = tipoValidacionPropiedad(valoresPermitidos);
+        if (tipo === 'VALORES_PERMITIDOS') return 'text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200';
+        if (tipo === 'REGEX') return 'text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200';
+        if (tipo.startsWith('INTERNA_')) return 'text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200';
+        return 'text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300';
     }
 
     openForm(item?: PropiedadValorDefinidoDTO): void {

@@ -33,6 +33,7 @@ export class AutoTaskListComponent implements OnInit, AfterViewInit, OnDestroy {
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     filter: ProcesoTransicionAutomaticaFilterDTO = {
         estado: 'A',
@@ -57,6 +58,7 @@ export class AutoTaskListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -83,7 +85,15 @@ export class AutoTaskListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     openForm(item?: ProcesoTransicionAutomaticaDTO): void {
         const dialogRef = this.dialog.open(AutoTaskFormComponent, { width: '700px', maxWidth: '90vw', disableClose: true, data: item ? { id: item.llaveTabla } : null });

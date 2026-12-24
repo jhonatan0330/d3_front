@@ -20,11 +20,11 @@
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>Título</mat-label>
-            <input matInput [(ngModel)]="msgFilter.titulo" (ngModelChange)="onMsgFilterChange()" placeholder="Buscar por título" />
+            <input matInput [(ngModel)]="msgFilter.titulo" (ngModelChange)="onMsgFilterInput()" placeholder="Buscar por título" />
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>Usuario</mat-label>
-            <input matInput [(ngModel)]="msgFilter.usuario" (ngModelChange)="onMsgFilterChange()" placeholder="Filtrar por usuario" />
+            <input matInput [(ngModel)]="msgFilter.usuario" (ngModelChange)="onMsgFilterInput()" placeholder="Filtrar por usuario" />
           </mat-form-field>
           <div></div>
         </div>

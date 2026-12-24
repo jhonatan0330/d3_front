@@ -22,7 +22,7 @@
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>Nombre</mat-label>
-            <input matInput [(ngModel)]="filter.filtroParametro" (ngModelChange)="onFilterChange()" placeholder="Filtrar por nombre" />
+            <input matInput [(ngModel)]="filter.filtroParametro" (ngModelChange)="onFilterInput()" placeholder="Filtrar por nombre" />
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>Estado</mat-label>
@@ -48,6 +48,7 @@
                     <div class="min-w-0">
                       <p class="text-xs font-mono text-gray-500 dark:text-gray-400">{{ element.codigo }}</p>
                       <h3 class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ element.nombre }}</h3>
+                      <span [class]="getValidacionBadge(element.valoresPermitidos)">{{ getEtiquetaValidacion(element.valoresPermitidos) }}</span>
                     </div>
                   </div>
                   <app-dropdown>

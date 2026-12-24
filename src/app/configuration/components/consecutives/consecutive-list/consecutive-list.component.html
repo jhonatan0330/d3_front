@@ -11,16 +11,8 @@
       <div class="list-toolbar">
         <div class="list-filters">
           <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Nombre</mat-label>
-            <input matInput [(ngModel)]="filter.nombre" (ngModelChange)="onFilterChange()" placeholder="Filtrar por nombre" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Prefijo</mat-label>
-            <input matInput [(ngModel)]="filter.prefijo" (ngModelChange)="onFilterChange()" placeholder="Filtrar por prefijo" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Sufijo</mat-label>
-            <input matInput [(ngModel)]="filter.sufijo" (ngModelChange)="onFilterChange()" placeholder="Filtrar por sufijo" />
+            <mat-label>Nombre, prefijo o sufijo</mat-label>
+            <input matInput [(ngModel)]="filter.filtroParametro" (ngModelChange)="onFilterInput()" placeholder="Buscar por nombre, prefijo o sufijo" />
           </mat-form-field>
           <mat-form-field appearance="outline" class="w-full">
             <mat-label>Manual</mat-label>

@@ -31,6 +31,7 @@ export class ServerListComponent implements OnInit, AfterViewInit, OnDestroy {
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     filter: ServidorFilterDTO = { estado: 'A', nombre: '', tipo: '', orden: 0, puerto: '', servidorRespaldo: '', paginacionRegistroInicial: 0, paginacionRegistroFinal: 25,
         filtroParametro: '',
@@ -46,6 +47,7 @@ export class ServerListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -72,7 +74,15 @@ export class ServerListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     getTipoBadge(tipo: string): string {
         const badges: Record<string, string> = { 'F': 'badge-tipo-app', 'W': 'badge-tipo-web', 'B': 'badge-tipo-db', 'E': 'badge-tipo-mail' };

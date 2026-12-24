@@ -32,6 +32,7 @@ export class OrganizationListComponent implements OnInit, AfterViewInit, OnDestr
     currentPage = signal(0);
     hasMore = signal(true);
     private readonly pageSize = 25;
+    private debounceTimer?: ReturnType<typeof setTimeout>;
 
     filter: OrganizacionFilterDTO = { estado: 'A', nombre: '', codigo: '', paginacionRegistroInicial: 0, paginacionRegistroFinal: 25,
         filtroParametro: '',
@@ -49,6 +50,7 @@ export class OrganizationListComponent implements OnInit, AfterViewInit, OnDestr
 
     ngOnDestroy(): void {
         this.observer?.disconnect();
+        clearTimeout(this.debounceTimer);
     }
 
     loadNext(): void {
@@ -75,7 +77,15 @@ export class OrganizationListComponent implements OnInit, AfterViewInit, OnDestr
         this.loadNext();
     }
 
-    onFilterChange(): void { this.reload(); }
+    onFilterChange(): void {
+        clearTimeout(this.debounceTimer);
+        this.reload();
+    }
+
+    onFilterInput(): void {
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+    }
 
     openForm(item?: OrganizacionDTO): void {
         const dialogRef = this.dialog.open(OrganizationFormComponent, { disableClose: true, width: '700px', maxWidth: '90vw', data: item ? { id: item.llaveTabla } : null });
