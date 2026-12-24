@@ -71,4 +71,31 @@ export class AuthenticationApi {
                 this.ls.getUrlAccess('/authentication/dfa'), usuario);
     
         }
+
+     getUserAuthentications(
+         userId: string
+     ): Observable<Pick<UsuarioAutenticacionDTO, 'llaveTabla' | 'estado' | 'fechaCreacion' | 'fechaMaxima'>[]> {
+         return this.http.get<
+             Pick<UsuarioAutenticacionDTO, 'llaveTabla' | 'estado' | 'fechaCreacion' | 'fechaMaxima'>[]
+         >(
+             this.ls.getUrlAccess(`/authentication/users/${encodeURIComponent(userId)}/authentications`)
+         );
+     }
+
+     updateAuthenticationMaxDate(
+         userId: string,
+         authenticationId: string,
+         fechaMaxima: string
+     ): Observable<
+         Pick<UsuarioAutenticacionDTO, 'llaveTabla' | 'estado' | 'fechaCreacion' | 'fechaMaxima'>
+     > {
+         return this.http.patch<
+             Pick<UsuarioAutenticacionDTO, 'llaveTabla' | 'estado' | 'fechaCreacion' | 'fechaMaxima'>
+         >(
+             this.ls.getUrlAccess(
+                 `/authentication/users/${encodeURIComponent(userId)}/authentications/${encodeURIComponent(authenticationId)}/max-date`
+             ),
+             { fechaMaxima }
+         );
+     }
 }
