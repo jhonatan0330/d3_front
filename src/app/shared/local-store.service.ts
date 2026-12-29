@@ -47,9 +47,8 @@ export class LocalStoreService {
     if (!endpoint.startsWith('/')) {
       endpoint = '/' + endpoint;
     }
-    const url: string | null = this.getItem(LocalConstants.URL_CONF);
-    const result = url!.concat(endpoint.toString());
-    return result;
+    const url = this.getUrlConf()?.replace(/\/+$/, '') || window.location.origin;
+    return url + endpoint;
   }
 
   public setUrlConf(url: string | null) {

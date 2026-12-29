@@ -171,8 +171,8 @@ async function resolveInitialTenant(base, localStore: LocalStoreService): Promis
     TenantRuntime.setTenants(localStore.getTenants());
 
     if (!first || RESERVED_FIRST_SEGMENTS.has(first.toLowerCase())) {
+        await loadTenants(base, localStore);
         TenantRuntime.setCurrent(null);
-        void loadTenants(base, localStore);
         return null;
     }
 

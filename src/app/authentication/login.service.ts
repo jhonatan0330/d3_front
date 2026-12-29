@@ -80,9 +80,7 @@ export class LoginService {
 
   private authenticationOK(res: UsuarioAutenticacionDTO) {
     this.userAuthentication = res;
-    this.isAuthenticated.set(true);
     this.token = res.token;
-    this.layoutService.setUser(res.usuario);
 
     if (res.token) {
       const currentKey = TenantRuntime.getCurrent()?.key;
@@ -91,6 +89,9 @@ export class LoginService {
         this.ls.setTenants(TenantRuntime.getTenants());
       }
     }
+    this.isAuthenticated.set(true);
+    this.layoutService.setUser(res.usuario);
+
     if (res && res.mensaje) {
       this.notificationCenter.fire({
         position: 'top-end',
