@@ -1,0 +1,104 @@
+<div class="min-h-0 min-w-0 h-full overflow-auto bg-gray-50 p-3 dark:bg-gray-950/20 sm:p-4">
+  <div class="min-w-[980px] overflow-hidden rounded-lg border border-gray-200 bg-card shadow-sm dark:border-gray-700">
+    <table mat-table [dataSource]="documents()" class="w-full bg-card">
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef class="!w-12 !px-3 text-center">
+          <input type="checkbox" class="h-4 w-4 cursor-pointer accent-primary"
+            (change)="masterToggle()"
+            [checked]="selection().hasValue() && isAllSelected()"
+            [indeterminate]="selection().hasValue() && !isAllSelected()"
+            [aria-label]="checkboxLabel()" />
+        </th>
+        <td mat-cell *matCellDef="let row" class="!w-12 !px-3 text-center">
+          <input type="checkbox" class="h-4 w-4 cursor-pointer accent-primary"
+            (click)="$event.stopPropagation()"
+            (change)="toggleRow(row)"
+            [checked]="selection().isSelected(row)"
+            [aria-label]="checkboxLabel(row)" />
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="nombre">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-xs font-semibold uppercase tracking-wide">Código</th>
+        <td mat-cell *matCellDef="let element" class="!px-4">
+          <a class="flex max-w-[180px] items-center gap-1.5 font-semibold text-primary hover:underline"
+            (click)="$event.stopPropagation();documentSelected.emit(element)">
+            <mat-icon class="!h-4 !w-4 !text-[16px]" inline="true">open_in_new</mat-icon>
+            <span class="truncate">{{ element.nombre }}</span>
+          </a>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="descripcion">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-xs font-semibold uppercase tracking-wide">Nombre</th>
+        <td mat-cell *matCellDef="let element" class="!px-4">
+          <span class="block max-w-[220px] truncate text-sm" [title]="element.descripcion">{{ element.descripcion }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="valor">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-right text-xs font-semibold uppercase tracking-wide">Valor</th>
+        <td mat-cell *matCellDef="let element" class="!px-4 text-right tabular-nums">
+          @if (element.dinero) {
+          <span class="font-semibold">{{ element.dinero.valorTotal | currency }}</span>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="fecha">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-xs font-semibold uppercase tracking-wide">Fecha</th>
+        <td mat-cell *matCellDef="let element" class="!px-4">
+          <span class="text-sm text-secondary">{{ element.fecha | date:'dd/MM/yyyy' }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="estadoExpediente">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-xs font-semibold uppercase tracking-wide">Estado</th>
+        <td mat-cell *matCellDef="let element" class="!px-4">
+          <span class="inline-flex max-w-[180px] items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-4"
+            [style.backgroundColor]="getColor(element.estadoExpediente)"
+            [style.color]="getColorFont(element.estadoExpediente)">
+            <span class="truncate">{{ element.estadoNombre }}</span>
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef class="!w-16 !px-3 text-center text-xs font-semibold uppercase tracking-wide">Acciones</th>
+        <td mat-cell *matCellDef="let element" class="!w-16 !px-3 text-center">
+          @if (template() && template()!.reportes) {
+          <div>
+            <app-dropdown>
+              <button class="btn-icon" trigger (click)="$event.stopPropagation()">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              @for (report of template()!.reportes; track report) {
+              <app-dropdown-item (clicked)="showReport(report, element)">
+                <mat-icon svgIcon="heroicons_outline:printer"></mat-icon>
+                <span>{{ report.nombre }}</span>
+              </app-dropdown-item>
+              }
+            </app-dropdown>
+          </div>
+          }
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="detalles">
+        <th mat-header-cell *matHeaderCellDef class="!px-4 text-xs font-semibold uppercase tracking-wide">Detalles</th>
+        <td mat-cell *matCellDef="let element" class="!px-4">
+          @if (element.caracteristicas && element.caracteristicas.length !== 0) {
+          <div class="min-w-[180px] max-w-[280px] space-y-1">
+            @for (field of element.caracteristicas; track field) {
+            <div class="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-2 text-xs">
+              <div class="truncate text-secondary" [title]="field.campoDTO.nombre">{{ field.campoDTO.nombre }}</div>
+              <div class="truncate text-right font-medium" [title]="field.valorText">{{ field.valorText }}</div>
+            </div>
+            }
+          </div>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns(); sticky: true"
+        class="!h-11 bg-gray-50 text-secondary dark:bg-gray-900"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns()"
+        class="cursor-pointer !h-14 border-b border-gray-100 transition-colors hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800/60"
+        [class.bg-primary-50]="selection().isSelected(row)"
+        [class.dark:bg-primary-500/10]="selection().isSelected(row)"
+        (click)="multipleSelect($event, row)"></tr>
+    </table>
+  </div>
+</div>

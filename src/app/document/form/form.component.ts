@@ -127,6 +127,7 @@ export class FormComponent implements OnInit, AfterViewInit {
     // Variables de comportamiento
     identificadorInicial?: string; // La use para llenar el campo inicial
     close2Save = false;
+    closeAfterSave = false;
     // Para pasajes
     saveInField = false;
     openQuickTransitionAfterSave?: string;
@@ -197,6 +198,7 @@ export class FormComponent implements OnInit, AfterViewInit {
         this.identificadorInicial = formData.identificador;
         this.saveInField = formData.saveInField;
         this.openQuickTransitionAfterSave = formData.openQuickTransitionAfterSave;
+        this.closeAfterSave = formData.closeAfterSave ?? false;
         //this
         if (formData.close2Save) {
             this.close2Save = formData.close2Save;
@@ -333,7 +335,9 @@ export class FormComponent implements OnInit, AfterViewInit {
                 plantillaIcon: this.plantilla()?.imagen,
             });
         }
-        const openNewFormCopyData: PropiedadDTO[] | null = PlantillaHelper.buscarValorMultiple(this.plantilla()!.propiedades, PlantillaHelper.PERMISO_PLANTILLA_INICIO_RAPIDO);
+        const openNewFormCopyData: PropiedadDTO[] | null = this.closeAfterSave
+            ? null
+            : PlantillaHelper.buscarValorMultiple(this.plantilla()!.propiedades, PlantillaHelper.PERMISO_PLANTILLA_INICIO_RAPIDO);
         const successFullText = PlantillaHelper.buscarValor(this.plantilla()!.propiedades, PlantillaHelper.PLANTILLA_SUCCESS_INFORMATION);
         let pedidoVenta: PedidoVentaDTO | undefined;
         if ((!this.identificadorInicial && !this.close2Save && !successFullText) || openNewFormCopyData) {
@@ -384,7 +388,7 @@ export class FormComponent implements OnInit, AfterViewInit {
         this.submitted.set(false);
 
         
-        if(this.plantilla() && this.plantilla()!.estados && this.plantilla()!.estados.length > 0 ){
+        if(!this.closeAfterSave && this.plantilla() && this.plantilla()!.estados && this.plantilla()!.estados.length > 0 ){
             for (let i = 0; i < this.plantilla()!.estados.length; i++) {
                 if(this.plantilla()!.estados[i].llaveTabla === value.estadoExpediente && this.plantilla()!.estados[i].transiciones && this.plantilla()!.estados[i].transiciones.length > 0){
                     for (let j = 0; j < this.plantilla()!.estados[i].transiciones.length; j++) {
@@ -985,7 +989,10 @@ export class FormComponent implements OnInit, AfterViewInit {
             }
             _doc.caracteristicas.push(campoBase);
         }
-        this.dialog.open(FormComponent, documentFormDialogConfig(_doc, { close2Save: true }))
+        this.dialog.open(FormComponent, documentFormDialogConfig(_doc, {
+            close2Save: true,
+            closeAfterSave: this.closeAfterSave,
+        }))
             .afterClosed()
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {

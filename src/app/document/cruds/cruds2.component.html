@@ -240,6 +240,8 @@
     (diagramRequested)="openDiagram()"
     (filterToggleRequested)="toggleDrawer()"
     (documentSelected)="openDocument($event)"
+    (transitionRequested)="handleBoardTransition($event)"
+    (reportRequested)="showBoardReport($event)"
     (closeRequested)="closeDialog()"
     (loadingChange)="isLoading.set($event)"
   />

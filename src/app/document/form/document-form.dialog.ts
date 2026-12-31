@@ -3,6 +3,7 @@ import { PedidoVentaDTO } from 'app/document/document.types';
 
 export interface DocumentFormDialogOptions {
   close2Save?: boolean;
+  closeAfterSave?: boolean;
   identificador?: string | null;
   saveInField?: boolean;
   openQuickTransitionAfterSave?: string | null;
@@ -19,6 +20,7 @@ export function documentFormDialogConfig(
     data: {
       data,
       close2Save: false,
+      closeAfterSave: false,
       identificador: null,
       saveInField: false,
       openQuickTransitionAfterSave: null,

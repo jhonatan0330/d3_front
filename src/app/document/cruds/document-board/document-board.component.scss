@@ -1,0 +1,164 @@
+:host {
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+}
+
+.document-board {
+    height: 100%;
+}
+
+.document-board__active {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 1rem;
+    scrollbar-color: rgb(148 163 184 / 70%) transparent;
+    scrollbar-width: thin;
+}
+
+.document-board__closed {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 1rem;
+    background: rgb(248 250 252);
+    padding: 0.5rem;
+}
+
+.document-board__closed-columns {
+    display: flex;
+    width: 100%;
+    gap: 0.75rem;
+    max-width: 100%;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    scrollbar-color: rgb(148 163 184 / 70%) transparent;
+    scrollbar-width: thin;
+}
+
+.document-board__column {
+    display: flex;
+    min-height: 0;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgb(226 232 240);
+    border-radius: 1rem;
+    background: rgb(248 250 252);
+}
+
+.document-board__closed-columns .document-board__column {
+    min-width: min(14rem, 100%);
+    flex: 1 0 14rem;
+}
+
+.document-board__active > .document-board__column {
+    flex: 1 0 min(18rem, 75vw);
+}
+
+.document-board__column--closed {
+    background: rgb(255 255 255 / 80%);
+}
+
+.document-board__dropzone {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: rgb(148 163 184 / 70%) transparent;
+    scrollbar-width: thin;
+}
+
+.document-board__closed-columns::-webkit-scrollbar,
+.document-board__active::-webkit-scrollbar {
+    height: 6px;
+}
+
+.document-board__dropzone::-webkit-scrollbar {
+    width: 6px;
+}
+
+.document-board__closed-columns::-webkit-scrollbar-thumb,
+.document-board__active::-webkit-scrollbar-thumb,
+.document-board__dropzone::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(148 163 184 / 70%);
+}
+
+.document-board__dropzone--closed {
+    min-height: 3.25rem;
+    max-height: 6rem;
+    padding: 0.5rem;
+}
+
+.document-board__closed-empty {
+    display: grid;
+    min-height: 2rem;
+    place-items: center;
+    color: rgb(100 116 139);
+    font-size: 0.75rem;
+}
+
+.document-board__card {
+    flex: 0 0 auto;
+    overflow: hidden;
+    border: 1px solid rgb(226 232 240);
+    border-radius: 0.75rem;
+    background: white;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+}
+
+.document-board__drag-handle {
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    min-width: 3rem;
+    flex: 0 0 3rem;
+    place-items: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.document-board__drag-handle:active {
+    cursor: grabbing;
+}
+
+.document-board__empty {
+    display: grid;
+    min-height: 0;
+    height: 100%;
+    place-items: center;
+    border: 1px dashed rgb(203 213 225);
+    border-radius: 0.75rem;
+    color: rgb(100 116 139);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+:host ::ng-deep .cdk-drag-preview {
+    box-sizing: border-box;
+    border-radius: 0.75rem;
+    box-shadow: 0 12px 24px rgb(15 23 42 / 20%);
+}
+
+:host ::ng-deep .cdk-drag-placeholder {
+    opacity: 0.25;
+}
+
+:host ::ng-deep .cdk-drop-list-dragging .document-board__card:not(.cdk-drag-placeholder) {
+    transition: transform 160ms ease;
+}

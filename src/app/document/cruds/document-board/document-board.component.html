@@ -1,0 +1,130 @@
+<div class="document-board flex min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden p-3" cdkDropListGroup>
+    @if (closedStates().length) {
+        <section class="document-board__closed" aria-label="Estados inactivos y finalizados">
+            <header class="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+                <div>
+                    <h2 class="font-bold text-slate-800 dark:text-slate-100">Cierre del proceso</h2>
+                    <p class="text-xs text-secondary">Arrastra aquí para abrir la transición de cierre.</p>
+                </div>
+                <span class="text-xs font-semibold uppercase tracking-wide text-secondary">Inactivos / finalizados</span>
+            </header>
+            <div class="document-board__closed-columns">
+                @for (state of closedStates(); track stateId(state)) {
+                    <section class="document-board__column document-board__column--closed">
+                        <header class="flex items-center justify-between gap-3 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+                            <div class="flex min-w-0 items-center gap-2">
+                                <span class="h-3 w-3 shrink-0 rounded-full" [style.backgroundColor]="stateColor(stateId(state))"></span>
+                                <div class="min-w-0">
+                                    <h3 class="truncate text-sm font-bold">{{ state.nombre }}</h3>
+                                    <p class="text-[11px] uppercase tracking-wide text-secondary">{{ stateCategory(state.estadoDocumento) }}</p>
+                                </div>
+                            </div>
+                            <span class="rounded-full bg-gray-100 px-2 py-1 text-xs font-bold dark:bg-gray-800">
+                                {{ documentsForState(stateId(state)).length }}
+                            </span>
+                        </header>
+                        <div class="document-board__dropzone document-board__dropzone--closed"
+                            cdkDropList
+                            [cdkDropListData]="documentsForState(stateId(state))"
+                            (cdkDropListDropped)="dropDocument($event, stateId(state))">
+                            @for (order of documentsForState(stateId(state)); track order.llaveTabla) {
+                                <article class="document-board__card" cdkDrag [cdkDragData]="order">
+                                    <div class="flex items-center gap-2 p-2">
+                                        <button type="button" class="document-board__drag-handle rounded-lg text-gray-500 hover:bg-gray-100 active:bg-gray-200 dark:hover:bg-gray-700"
+                                            cdkDragHandle [attr.aria-label]="'Arrastrar ' + order.nombre">
+                                            <mat-icon class="icon-size-6">drag_indicator</mat-icon>
+                                        </button>
+                                        <button type="button" class="min-w-0 flex-1 truncate text-left text-sm font-semibold text-primary hover:underline"
+                                            (click)="documentSelected.emit(order)">
+                                            {{ order.nombre }}
+                                        </button>
+                                        <button type="button" class="btn-icon-sm shrink-0" aria-label="Imprimir pedido"
+                                            (click)="reportRequested.emit(order)">
+                                            <mat-icon class="icon-size-4">print</mat-icon>
+                                        </button>
+                                    </div>
+                                </article>
+                            } @empty {
+                                <p class="document-board__closed-empty">Suelta para cerrar</p>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        </section>
+    }
+
+    <section class="document-board__active" aria-label="Estados activos">
+        @for (state of activeStates(); track stateId(state)) {
+            <section class="document-board__column">
+                <header class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="h-3 w-3 shrink-0 rounded-full" [style.backgroundColor]="stateColor(stateId(state))"></span>
+                        <h2 class="truncate font-bold">{{ state.nombre }}</h2>
+                    </div>
+                    <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold dark:bg-gray-800">
+                        {{ documentsForState(stateId(state)).length }}
+                    </span>
+                </header>
+                <div class="document-board__dropzone"
+                    cdkDropList
+                    [cdkDropListData]="documentsForState(stateId(state))"
+                    (cdkDropListDropped)="dropDocument($event, stateId(state))">
+                    @for (order of documentsForState(stateId(state)); track order.llaveTabla) {
+                        <article class="document-board__card" cdkDrag [cdkDragData]="order">
+                            <header class="flex items-start gap-2 border-b border-gray-100 p-3 dark:border-gray-800">
+                                <button type="button" class="document-board__drag-handle rounded-lg text-gray-500 hover:bg-gray-100 active:bg-gray-200 dark:hover:bg-gray-700"
+                                    cdkDragHandle [attr.aria-label]="'Arrastrar ' + order.nombre">
+                                    <mat-icon class="icon-size-6">drag_indicator</mat-icon>
+                                </button>
+                                <div class="min-w-0 flex-1">
+                                    <button type="button" class="block max-w-full truncate text-left font-bold text-primary hover:underline"
+                                        (click)="documentSelected.emit(order)">
+                                        {{ order.nombre }}
+                                    </button>
+                                    @if (order.descripcion) {
+                                        <p class="mt-1 line-clamp-2 text-sm text-secondary">{{ order.descripcion }}</p>
+                                    }
+                                    <p class="mt-2 text-xs text-secondary">{{ order.fecha | date:'short' }}</p>
+                                </div>
+                                <button type="button" class="btn-icon-sm shrink-0" aria-label="Imprimir pedido"
+                                    (click)="reportRequested.emit(order)">
+                                    <mat-icon class="icon-size-4">print</mat-icon>
+                                </button>
+                            </header>
+                            @if (visibleFields(order).length) {
+                                <dl class="space-y-2 p-3">
+                                    @for (field of visibleFields(order); track $index) {
+                                        <div class="rounded-md bg-gray-50 px-2.5 py-2 dark:bg-gray-800/70">
+                                            <dt class="text-[11px] font-bold uppercase tracking-wide text-secondary">{{ field.name }}</dt>
+                                            @if (field.value) {
+                                                <dd class="mt-1 whitespace-pre-wrap text-sm">{{ field.value }}</dd>
+                                            }
+                                            @for (detail of field.details; track $index) {
+                                                <dd class="mt-1 text-sm">{{ detail }}</dd>
+                                            }
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                            <footer class="border-t border-gray-100 px-3 py-2 dark:border-gray-800">
+                                <span class="rounded-full px-2 py-1 text-xs font-semibold"
+                                    [style.backgroundColor]="stateColor(stateId(state))"
+                                    [style.color]="stateTextColor(stateId(state))">
+                                    {{ order.estadoNombre || state.nombre }}
+                                </span>
+                            </footer>
+                        </article>
+                    } @empty {
+                        <p class="document-board__empty">Suelta aquí los pedidos de este estado.</p>
+                    }
+                </div>
+            </section>
+        } @empty {
+            <p class="rounded-lg border border-dashed border-gray-300 p-6 text-center text-sm text-secondary">
+                La plantilla no tiene estados operativos.
+            </p>
+        }
+    </section>
+</div>
+

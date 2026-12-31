@@ -32,6 +32,8 @@ import { NotificationCenterService } from 'app/notification/business/notificatio
 import { DocumentListComponent } from 'app/document/cruds/document-list.component';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { DocumentFilterService } from 'app/document/document-filter.service';
+import { FormTransitionService } from 'app/document/form/form-transition.service';
+import { DocumentBoardTransitionRequest } from 'app/document/cruds/document-board/document-board.component';
 
 export interface Cruds2DialogData {
     plantilla: DocumentoPlantillaDTO;
@@ -58,6 +60,7 @@ export class Cruds2Component implements OnInit, AfterViewInit, OnDestroy {
     private dialog = inject(MatDialog);
     private destroyRef = inject(DestroyRef);
     private readonly documentFilter = inject(DocumentFilterService);
+    private readonly transitionService = inject(FormTransitionService);
     private readonly dialogData = inject<Cruds2DialogData | null>(MAT_DIALOG_DATA, { optional: true });
     private readonly dialogRef = inject<MatDialogRef<Cruds2Component> | null>(MatDialogRef, { optional: true });
     readonly dialogMode = !!this.dialogData?.plantilla;
@@ -83,7 +86,8 @@ export class Cruds2Component implements OnInit, AfterViewInit, OnDestroy {
     ordenCampo = signal(''); // Campo por el cual ordenar: ''=fecha, 'N'=nombre, 'D'=descripcion
     ascendente = signal(false); // Por defecto descendente; si se marca, ascendente
     isLoading = signal(false);
-    viewMode: 'grid-view' | 'list-view' = 'grid-view';
+    viewMode: 'grid-view' | 'list-view' | 'board-view' = 'grid-view';
+    private transitionInProgress = false;
     form: FormGroup = new FormGroup({});
     hasCreatePermission = signal(false);
     reportForms = signal<PropiedadDTO[]>([]);
@@ -110,6 +114,14 @@ export class Cruds2Component implements OnInit, AfterViewInit, OnDestroy {
     dynamicControls = signal<IDynamicControl[]>([]);
 
     ngOnInit(): void {
+        this.route.queryParamMap
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(params => {
+                if (params.get('view') === 'board') {
+                    this.viewMode = 'board-view';
+                }
+            });
+
         if (this.dialogData?.plantilla) {
             this.plantilla.set(this.dialogData.plantilla);
             this.procesoId = null;
@@ -328,15 +340,137 @@ export class Cruds2Component implements OnInit, AfterViewInit, OnDestroy {
         this.dialogRef?.close();
     }
 
-    openDocument(pDocument: PedidoVentaDTO) {
+    openDocument(pDocument: PedidoVentaDTO, canvasMode = false) {
         const pedidoVenta: PedidoVentaDTO = new PedidoVentaDTO();
         pedidoVenta.plantilla = pDocument.plantilla;
         pedidoVenta.llaveTabla = pDocument.llaveTabla;
-        this.dialog.open(FormComponent, documentFormDialogConfig(pedidoVenta));
+        this.dialog.open(FormComponent, documentFormDialogConfig(pedidoVenta, {
+            close2Save: canvasMode,
+            closeAfterSave: canvasMode,
+        }))
+            .afterClosed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.applyFilter());
+    }
+
+    handleBoardTransition(request: DocumentBoardTransitionRequest): void {
+        if (this.transitionInProgress) {
+            return;
+        }
+
+        const plantilla = this.plantilla();
+        if (!plantilla) {
+            return;
+        }
+
+        const transitions = this.transitionService.getTransitionsBetweenStates(
+            plantilla,
+            request.sourceState,
+            request.targetState,
+            request.document,
+        );
+
+        if (!transitions.length) {
+            this.openDocument(request.document, true);
+            return;
+        }
+
+        if (transitions.length === 1) {
+            this.openBoardTransitionForm(request.document, transitions[0].plantilla);
+            return;
+        }
+
+        const inputOptions = Object.fromEntries(
+            transitions.map((transition, index) => [
+                String(index),
+                `${transition.nombre || 'Transición'} — ${transition.plantillaNombre || transition.plantilla}`,
+            ]),
+        );
+        this.notificationCenter.fire({
+            title: 'Selecciona la transición',
+            text: 'Hay varias transiciones configuradas para este destino.',
+            input: 'select',
+            inputOptions,
+            inputPlaceholder: 'Selecciona una acción',
+            showCancelButton: true,
+            confirmButtonText: 'Abrir formulario',
+            cancelButtonText: 'Cancelar',
+            inputValidator: (value: string) => value ? undefined : 'Selecciona una transición.',
+        }).then(result => {
+            if (!result.isConfirmed) {
+                return;
+            }
+            const selectedTransition = transitions[Number(result.value)];
+            if (selectedTransition) {
+                this.openBoardTransitionForm(request.document, selectedTransition.plantilla);
+            }
+        });
+    }
+
+    private openBoardTransitionForm(document: PedidoVentaDTO, transitionTemplate: string): void {
+        this.transitionInProgress = true;
+        const order = Object.assign(new PedidoVentaDTO(), document);
+        order.plantilla = this.plantilla()?.llaveTabla ?? order.plantilla;
+
+        this.dialog.open(
+            FormComponent,
+            documentFormDialogConfig(order, {
+                close2Save: true,
+                closeAfterSave: true,
+                openQuickTransitionAfterSave: transitionTemplate,
+            }),
+        ).afterClosed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.transitionInProgress = false;
+                    this.applyFilter();
+                },
+                error: () => {
+                    this.transitionInProgress = false;
+                    this.notificationCenter.error(
+                        'Error al actualizar',
+                        'No fue posible completar la transición del pedido.',
+                    );
+                },
+            });
     }
 
     showAllReport(reporte: ReporteBaseDTO): void {
         this.documentList()?.showReport(reporte, null);
+    }
+
+    showBoardReport(document: PedidoVentaDTO): void {
+        const reports = this.plantilla()?.reportes ?? [];
+        if (!reports.length) {
+            this.notificationCenter.info('Sin reportes', 'La plantilla no tiene reportes configurados para imprimir.');
+            return;
+        }
+        if (reports.length === 1) {
+            this.documentList()?.showReport(reports[0], document);
+            return;
+        }
+
+        const inputOptions = Object.fromEntries(
+            reports.map((report, index) => [String(index), report.nombre]),
+        );
+        this.notificationCenter.fire({
+            title: 'Selecciona el reporte',
+            input: 'select',
+            inputOptions,
+            inputPlaceholder: 'Selecciona un reporte',
+            showCancelButton: true,
+            confirmButtonText: 'Imprimir',
+            cancelButtonText: 'Cancelar',
+            inputValidator: (value: string) => value ? undefined : 'Selecciona un reporte.',
+        }).then(result => {
+            if (result.isConfirmed) {
+                const report = reports[Number(result.value)];
+                if (report) {
+                    this.documentList()?.showReport(report, document);
+                }
+            }
+        });
     }
 
     ///////////////////////////////////////////////////////

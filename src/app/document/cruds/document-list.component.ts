@@ -5,7 +5,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  computed,
   effect,
   inject,
   input,
@@ -25,24 +24,13 @@ import { DocumentListService } from 'app/document/document-list.service';
 import { FormReportService } from 'app/report/business/form-report.service';
 import { NotificationCenterService } from 'app/notification/business/notification-center.service';
 import { TemplateService } from 'app/document/service/template.service';
-import { PlantillaHelper } from 'app/shared/plantilla-helper';
 import { ImageFormatPipe } from 'app/shared/local-image';
 import { MatIcon } from '@angular/material/icon';
-import {
-  MatTable,
-  MatColumnDef,
-  MatHeaderCellDef,
-  MatHeaderCell,
-  MatCellDef,
-  MatCell,
-  MatHeaderRowDef,
-  MatHeaderRow,
-  MatRowDef,
-  MatRow,
-} from '@angular/material/table';
 import { DropdownComponent } from 'app/shared/components/dropdown/dropdown/dropdown.component';
 import { DropdownItemComponent } from 'app/shared/components/dropdown/dropdown-item/dropdown-item.component';
 import { MatTooltip } from '@angular/material/tooltip';
+import { DocumentBoardComponent, DocumentBoardTransitionRequest } from './document-board/document-board.component';
+import { DocumentListTableComponent } from './document-list-table/document-list-table.component';
 
 @Component({
   selector: 'app-document-list',
@@ -55,16 +43,8 @@ import { MatTooltip } from '@angular/material/tooltip';
     ReactiveFormsModule,
     MatIcon,
     MatTooltip,
-    MatTable,
-    MatColumnDef,
-    MatHeaderCellDef,
-    MatHeaderCell,
-    MatCellDef,
-    MatCell,
-    MatHeaderRowDef,
-    MatHeaderRow,
-    MatRowDef,
-    MatRow,
+    DocumentBoardComponent,
+    DocumentListTableComponent,
     ImageFormatPipe,
     DropdownComponent,
     DropdownItemComponent,
@@ -79,7 +59,7 @@ export class DocumentListComponent {
 
   readonly plantilla = input<DocumentoPlantillaDTO | null>(null);
   readonly filtro = input<PedidoVentaFilterDTO | null>(null);
-  readonly viewMode = model<'grid-view' | 'list-view'>('grid-view');
+  readonly viewMode = model<'grid-view' | 'list-view' | 'board-view'>('grid-view');
   readonly hasCreatePermission = input(false);
   readonly drawerOpened = input(true);
   readonly embedded = input(false);
@@ -94,41 +74,19 @@ export class DocumentListComponent {
   readonly backRequested = output<void>();
   readonly closeRequested = output<void>();
   readonly loadingChange = output<boolean>();
+  readonly transitionRequested = output<DocumentBoardTransitionRequest>();
+  readonly reportRequested = output<PedidoVentaDTO>();
 
   readonly defaultTemplateLogo = 'assets/images/logo/dark_264x264.png';
   readonly dataProvider = signal<PedidoVentaDTO[]>([]);
   readonly isLoading = signal(false);
   readonly isEnd = signal(false);
   readonly hasError = signal(false);
+  readonly selectedCount = signal(0);
   readonly pagina = signal(1);
   readonly pageControl = new FormControl('30', { nonNullable: true });
   readonly selection = new SelectionModel<PedidoVentaDTO>(true, []);
-  readonly displayedColumns = computed(() => {
-    const plantilla = this.plantilla();
-    if (!plantilla) {
-      return [];
-    }
 
-    const columns: string[] = [];
-    if (plantilla.reportes?.length) {
-      columns.push('select');
-    }
-    columns.push('nombre');
-    if (!PlantillaHelper.isEmpty(plantilla.propiedades, PlantillaHelper.FORM_DESCRIPCION)) {
-      columns.push('descripcion');
-    }
-    columns.push('estadoExpediente', 'fecha');
-    if (!PlantillaHelper.isEmpty(plantilla.propiedades, PlantillaHelper.FORM_TOTAL)) {
-      columns.push('valor');
-    }
-    columns.push('detalles');
-    if (plantilla.reportes?.length) {
-      columns.push('acciones');
-    }
-    return columns;
-  });
-
-  private lastSelectedSegmentRow: PedidoVentaDTO | null = null;
   private requestId = 0;
 
   constructor() {
@@ -211,7 +169,7 @@ export class DocumentListComponent {
       this.dataProvider.set([]);
       this.isEnd.set(false);
       this.selection.clear();
-      this.lastSelectedSegmentRow = null;
+      this.selectedCount.set(0);
       this.pagina.set(1);
     }
     this.hasError.set(false);
@@ -255,7 +213,7 @@ export class DocumentListComponent {
     this.requestId++;
     this.dataProvider.set([]);
     this.selection.clear();
-    this.lastSelectedSegmentRow = null;
+    this.selectedCount.set(0);
     this.pagina.set(1);
     this.isLoading.set(false);
     this.isEnd.set(false);
@@ -263,69 +221,34 @@ export class DocumentListComponent {
     this.loadingChange.emit(false);
   }
 
-  isAllSelected(): boolean {
-    return this.selection.selected.length === this.dataProvider().length;
-  }
-
-  masterToggle(): void {
-    if (this.isAllSelected()) {
-      this.selection.clear();
-    } else {
-      this.dataProvider().forEach(row => this.selection.select(row));
-    }
-  }
-
-  multipleSelect(event: MouseEvent, row: PedidoVentaDTO): void {
-    if (event.shiftKey) {
-      let start = this.lastSelectedSegmentRow
-        ? this.dataProvider().findIndex(
-          element => element.llaveTabla === this.lastSelectedSegmentRow?.llaveTabla,
-        )
-        : 0;
-      let end = this.dataProvider().findIndex(element => element.llaveTabla === row.llaveTabla);
-
-      if (start > end) {
-        [start, end] = [end, start];
-      }
-      this.dataProvider().slice(start, end).forEach(document => this.selection.select(document));
-    }
-    this.lastSelectedSegmentRow = row;
-  }
-
-  checkboxLabel(row?: PedidoVentaDTO): string {
-    if (!row) {
-      return `${this.isAllSelected() ? 'select' : 'deselect'} all`;
-    }
-    return `${this.selection.isSelected(row) ? 'deselect' : 'select'} row ${row.nombre}`;
-  }
-
   showReport(reporte: ReporteBaseDTO, document: PedidoVentaDTO | null): void {
     if (!reporte) {
       return;
     }
     const baseUrl = this.reportService.buildReportUrl(reporte, document?.llaveTabla ?? '');
+    const selected = this.selection.selected;
 
-    if (this.selection.selected.length > 0) {
-      let message = `Vas a imprimir ${this.selection.selected.length} documentos .`;
-      if (this.selection.selected.length > 50) {
-        message += `Lo haremos abriendo ${Math.ceil(this.selection.selected.length / 50)} pestañas en tu explorador, ¿estas deacuerdo?`;
+    if (selected.length > 0) {
+      let message = `Vas a imprimir ${selected.length} documentos.`;
+      if (selected.length > 50) {
+        message += ` Lo haremos abriendo ${Math.ceil(selected.length / 50)} pestañas en tu explorador, ¿estás de acuerdo?`;
       }
       this.notificationCenter.fire({
-        title: 'Impresion de varios documentos',
+        title: 'Impresión de varios documentos',
         text: message,
         icon: 'info',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
         cancelButtonColor: '#d33',
-        confirmButtonText: 'Si, quiero continuar!',
-        cancelButtonText: 'No, Paremos',
+        confirmButtonText: 'Sí, quiero continuar',
+        cancelButtonText: 'No, paremos',
       }).then(result => {
         if (!result.isConfirmed) {
           return;
         }
         let keys = '';
-        for (let index = 0; index < this.selection.selected.length; index++) {
-          keys += `${this.selection.selected[index].llaveTabla};`;
+        for (let index = 0; index < selected.length; index++) {
+          keys += `${selected[index].llaveTabla};`;
           if ((index + 1) % 50 === 0) {
             window.open(`${baseUrl}&P_MULTIPLE=${keys}`, '_blank');
             keys = '';
