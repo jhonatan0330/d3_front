@@ -46,6 +46,7 @@ export const appRoutes: Route[] = [
       { path: 'persons', loadComponent: () => import('app/users/components/users-view/users.component').then(m => m.PersonsComponent) },
       { path: 'tenants', loadComponent: () => import('app/multitenancy/components/tenants-view/tenants-view.component').then(m => m.TenantsViewComponent) },
       { path: 'usage', loadComponent: () => import('app/usage/components/usage-view/usage-view.component').then(m => m.UsageViewComponent) },
+      { path: 'archive', loadComponent: () => import('app/archive/components/archive-view/archive.component').then(m => m.ArchiveComponent) },
 
       // CONFIGURACIÓN - Tabbed layout
       {
@@ -134,6 +135,27 @@ export const appRoutes: Route[] = [
             { path: ':id', loadComponent: () => import('app/configuration/components/indicators/indicator-form/indicator-form.component').then(m => m.IndicatorFormComponent) },
           ]},
           { path: 'properties', loadComponent: () => import('app/configuration/components/shared/property-field/property-field.component').then(m => m.PropertyFieldComponent) },
+        ]
+      },
+
+      // INTERCAMBIO - Documentos XML entre tenants
+      {
+        path: 'intercambio',
+        loadComponent: () => import('app/intercambio/intercambio-shell/intercambio-shell.component').then(m => m.IntercambioShellComponent),
+        children: [
+          { path: '', redirectTo: 'bandeja', pathMatch: 'full' },
+          { path: 'bandeja', loadComponent: () => import('app/intercambio/bandeja-recibidos/bandeja-recibidos.component').then(m => m.BandejaRecibidosComponent) },
+          { path: 'bandeja/:id', loadComponent: () => import('app/intercambio/recibido-detalle/recibido-detalle.component').then(m => m.RecibidoDetalleComponent) },
+          { path: 'envios', loadComponent: () => import('app/intercambio/envios/envios.component').then(m => m.EnviosComponent) },
+          { path: 'perfiles-salida', loadComponent: () => import('app/intercambio/perfiles-salida/perfiles-salida.component').then(m => m.PerfilesSalidaComponent) },
+          { path: 'perfiles-salida/new', loadComponent: () => import('app/intercambio/perfil-salida-editor/perfil-salida-editor.component').then(m => m.PerfilSalidaEditorComponent) },
+          { path: 'perfiles-salida/:id', loadComponent: () => import('app/intercambio/perfil-salida-editor/perfil-salida-editor.component').then(m => m.PerfilSalidaEditorComponent) },
+          { path: 'mapeos', loadComponent: () => import('app/intercambio/mapeos/mapeos.component').then(m => m.MapeosComponent) },
+          { path: 'mapeos/new', loadComponent: () => import('app/intercambio/mapeo-editor/mapeo-editor.component').then(m => m.MapeoEditorComponent) },
+          { path: 'mapeos/:id', loadComponent: () => import('app/intercambio/mapeo-editor/mapeo-editor.component').then(m => m.MapeoEditorComponent) },
+          { path: 'socios', loadComponent: () => import('app/intercambio/socios/socios.component').then(m => m.SociosComponent) },
+          { path: 'buzones', loadComponent: () => import('app/intercambio/buzones/buzones.component').then(m => m.BuzonesComponent) },
+          { path: 'configuracion', loadComponent: () => import('app/intercambio/configuracion/configuracion.component').then(m => m.ConfiguracionComponent) },
         ]
       },
 

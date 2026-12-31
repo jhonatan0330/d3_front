@@ -40,7 +40,7 @@ export class TemplateSelectorComponent implements ControlValueAccessor, OnInit {
 
     constructor() {
         this.search$.pipe(
-            debounceTime(1000),
+            debounceTime(500),
             distinctUntilChanged(),
             switchMap((texto) => {
                 const termino = texto.trim();

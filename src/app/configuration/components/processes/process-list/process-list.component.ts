@@ -182,7 +182,7 @@ export class ProcessListComponent implements OnInit, AfterViewInit, OnDestroy {
         this.debounceTimer = setTimeout(() => {
             this.reload();
             if (this.activeTab() === 1) this.loadTree();
-        }, 1000);
+        }, 500);
     }
 
     openForm(item?: ProcesoDTO): void {

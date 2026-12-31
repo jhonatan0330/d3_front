@@ -1,0 +1,133 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Socios</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Empresas emisoras o receptoras de documentos con las que intercambia información.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="btn-flat-primary" (click)="nuevo()">Nuevo socio</button>
+    </div>
+  </div>
+
+  @if (mostrandoFormulario()) {
+    <div class="list-toolbar space-y-4">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ esNuevo() ? 'Nuevo socio' : 'Editar socio' }}</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <label class="form-label">Código</label>
+          <input type="text" class="form-input" [(ngModel)]="socio.codigo" placeholder="Ej: PROV001" />
+          <p class="form-helper">Código usado en el XML (emisor/receptor codigo) y en los mapeos.</p>
+        </div>
+        <div>
+          <label class="form-label">Nombre</label>
+          <input type="text" class="form-input" [(ngModel)]="socio.nombre" placeholder="Razón social" />
+        </div>
+        <div>
+          <label class="form-label">Identificador</label>
+          <input type="text" class="form-input" [(ngModel)]="socio.identificador" placeholder="NIT / identificación tributaria" />
+        </div>
+        <div>
+          <label class="form-label">Correo</label>
+          <input type="email" class="form-input" [(ngModel)]="socio.correo" placeholder="contacto@empresa.com" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-6">
+        <div class="flex items-center gap-2">
+          <input id="esEmisor" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary" [(ngModel)]="socio.esEmisor" />
+          <label for="esEmisor" class="form-label mb-0">Es emisor</label>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="esReceptor" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary" [(ngModel)]="socio.esReceptor" />
+          <label for="esReceptor" class="form-label mb-0">Es receptor</label>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-flat-primary" (click)="guardar()" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando...' : 'Guardar socio' }}
+        </button>
+        <button type="button" class="btn-flat" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  <div class="list-toolbar">
+    <div class="list-filters">
+      <div>
+        <label class="form-label">Buscar</label>
+        <input type="text" class="form-input" [(ngModel)]="filtro.texto" placeholder="Nombre, código, correo, identificador..." (keyup.enter)="cargar()" />
+      </div>
+      <div>
+        <label class="form-label">Estado</label>
+        <select class="form-select" [(ngModel)]="filtro.estado">
+          <option value="">Todos</option>
+          <option value="A">Activo</option>
+          <option value="I">Inactivo</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2 sm:col-span-2">
+        <button type="button" class="btn-flat-primary" (click)="cargar()">Aplicar</button>
+        <button type="button" class="btn-flat" (click)="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    @if (cargando() && socios().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (socios().length === 0) {
+      <div class="list-empty">No hay socios registrados.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Nombre</th>
+              <th class="px-4 py-3">Código</th>
+              <th class="px-4 py-3">Identificador</th>
+              <th class="px-4 py-3">Correo</th>
+              <th class="px-4 py-3">Rol</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of socios(); track item.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{{ item.nombre }}</td>
+                <td class="px-4 py-3 font-mono text-xs">{{ item.codigo || '—' }}</td>
+                <td class="px-4 py-3">{{ item.identificador || '—' }}</td>
+                <td class="px-4 py-3 break-all">{{ item.correo }}</td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  {{ item.esEmisor !== false ? 'Emisor' : '' }}{{ item.esEmisor !== false && item.esReceptor !== false ? ' / ' : '' }}{{ item.esReceptor !== false ? 'Receptor' : '' }}
+                </td>
+                <td class="px-4 py-3">
+                  <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado === 'A' ? 'Activo' : 'Inactivo' }}</span>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="flex justify-end gap-1">
+                    <button type="button" class="btn-flat-secondary" (click)="editar(item)">Editar</button>
+                    <button type="button" class="btn-flat-secondary" (click)="cambiarEstado(item)">
+                      {{ item.estado === 'A' ? 'Inactivar' : 'Activar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ socios().length }} registros</span>
+      @if (cargando()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

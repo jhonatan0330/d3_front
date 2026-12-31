@@ -1,0 +1,142 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <a routerLink="/intercambio/perfiles-salida" class="text-sm text-primary hover:underline">&larr; Volver a perfiles de salida</a>
+      <h1 class="list-title mt-1">{{ esNuevo() ? 'Nuevo perfil de salida' : 'Editar perfil de salida' }}</h1>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+      <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+    </div>
+  }
+
+  <div class="list-panel p-4 space-y-4">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Datos generales</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <label class="form-label">Nombre</label>
+        <input type="text" class="form-input" [(ngModel)]="perfil.nombre" placeholder="Ej: Pedido de venta a proveedor" />
+      </div>
+      <div>
+        <label class="form-label">Plantilla</label>
+        <select class="form-select" [ngModel]="perfil.plantilla" (ngModelChange)="alCambiarPlantilla($event)">
+          <option value="">Seleccione una plantilla</option>
+          @for (p of plantillas(); track p.llaveTabla) {
+            <option [value]="p.llaveTabla">{{ p.nombre }} ({{ p.codigo }})</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Tipo de documento (protocolo)</label>
+        <input type="text" class="form-input" [(ngModel)]="perfil.tipoDocumento" placeholder="Ej: PEDIDO" />
+        <p class="form-helper">Se envía en la cabecera del XML como tipoDocumento.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
+      <div>
+        <label class="form-label">Correo destino</label>
+        <input type="email" class="form-input" [(ngModel)]="perfil.correoDestino" placeholder="destino@empresa.com" />
+      </div>
+      <div>
+        <label class="form-label">Estado de expediente (auto envío)</label>
+        <input type="text" class="form-input" [(ngModel)]="perfil.estadoEnvio" placeholder="Ej: APROBADO" />
+      </div>
+      <div class="flex items-center gap-2 pb-2">
+        <input id="autoEnvio" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary" [(ngModel)]="perfil.autoEnvio" />
+        <label for="autoEnvio" class="form-label mb-0">Envío automático</label>
+      </div>
+      <p class="form-helper pb-2">Si activa el envío automático debe indicar el correo destino y el estado de expediente.</p>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Campos de salida</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Elija el campo de la plantilla (o un valor especial @) y asígnelo a su código en el XML. Los campos tipo J envían el detalle de productos.
+        </p>
+      </div>
+      <button type="button" class="btn-flat" (click)="agregarCampo()">Agregar campo</button>
+    </div>
+
+    <datalist id="perfilCamposOrigen">
+      @for (e of camposEspeciales; track e.valor) {
+        <option [value]="e.valor">{{ e.etiqueta }}</option>
+      }
+      @for (c of camposPlantilla(); track c.codigo) {
+        <option [value]="c.codigo">{{ c.etiqueta }} [{{ c.tipo }}]</option>
+      }
+    </datalist>
+
+    <div class="p-4 space-y-3">
+      @if (!perfil.campos || perfil.campos.length === 0) {
+        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+          No hay campos configurados. Agregue al menos uno.
+        </div>
+      }
+      @for (fila of perfil.campos ?? []; track $index) {
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3 bg-gray-50 dark:bg-gray-700/30">
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+            <div class="md:col-span-3">
+              <label class="form-label">Campo origen / especial</label>
+              <input type="text" class="form-input" list="perfilCamposOrigen" [(ngModel)]="fila.campo" (change)="alCambiarCampo(fila)" placeholder="@codigo o campo de plantilla" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="form-label">Código protocolo</label>
+              <input type="text" class="form-input" [(ngModel)]="fila.codigo" placeholder="Ej: numeroPedido" />
+            </div>
+            <div class="md:col-span-3">
+              <label class="form-label">Etiqueta</label>
+              <input type="text" class="form-input" [(ngModel)]="fila.etiqueta" placeholder="Opcional" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="form-label">Tipo</label>
+              <select class="form-select" [(ngModel)]="fila.tipo">
+                @for (t of tiposCampo; track t.valor) {
+                  <option [value]="t.valor">{{ t.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div class="md:col-span-1 flex md:justify-end">
+              <button type="button" class="btn-flat-secondary text-red-600 dark:text-red-400" (click)="quitarCampo($index)">Quitar</button>
+            </div>
+          </div>
+          @if (fila.tipo === 'J') {
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 border-t border-gray-200 dark:border-gray-700 pt-3">
+              <div>
+                <label class="form-label">Código producto</label>
+                <input type="text" class="form-input" [(ngModel)]="fila.codigoProducto" [placeholder]="(fila.codigo || 'detalle') + '.codigo'" />
+              </div>
+              <div>
+                <label class="form-label">Código cantidad</label>
+                <input type="text" class="form-input" [(ngModel)]="fila.codigoCantidad" [placeholder]="(fila.codigo || 'detalle') + '.cantidad'" />
+              </div>
+              <div>
+                <label class="form-label">Código valor unitario</label>
+                <input type="text" class="form-input" [(ngModel)]="fila.codigoValorUnitario" [placeholder]="(fila.codigo || 'detalle') + '.valorunitario'" />
+              </div>
+              <div>
+                <label class="form-label">Código valor total</label>
+                <input type="text" class="form-input" [(ngModel)]="fila.codigoValorTotal" [placeholder]="(fila.codigo || 'detalle') + '.valortotal'" />
+              </div>
+              <p class="form-helper sm:col-span-2 lg:col-span-4">
+                Si deja un código vacío se usa el valor por defecto: código base + .codigo, .cantidad, .valorunitario o .valortotal.
+              </p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <a class="btn-flat" routerLink="/intercambio/perfiles-salida">Cancelar</a>
+    <button type="button" class="btn-flat-primary" (click)="guardar()" [disabled]="guardando() || guardandoOk()">
+      {{ guardando() ? 'Guardando...' : 'Guardar perfil' }}
+    </button>
+  </div>
+</div>

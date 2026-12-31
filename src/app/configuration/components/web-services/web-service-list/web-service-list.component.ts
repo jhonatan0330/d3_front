@@ -101,7 +101,7 @@ export class WebServiceListComponent implements OnInit, AfterViewInit, OnDestroy
 
     onWsFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     openForm(item?: WebServiceDTO): void {

@@ -49,9 +49,9 @@ if (environment.production) {
 }
 
 const RESERVED_FIRST_SEGMENTS = new Set([
-    'main', 'sign-in', 'sessions', 'list', 'tasks', 'massive', 'account',
+    'main', 'sign-in', 'sessions', 'list', 'tasks', 'massive', 'account', 'archive',
     'persons', 'tenants', 'config', 'assets', 'static', 'api', 'document', 'reporte',
-    'error', 'multitenancy'
+    'error', 'multitenancy', 'intercambio'
 ]);
 
 const STARTUP_REQUEST_TIMEOUT_MS = 7000;

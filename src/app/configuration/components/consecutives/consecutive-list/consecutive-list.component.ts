@@ -100,7 +100,7 @@ export class ConsecutiveListComponent implements OnInit, AfterViewInit, OnDestro
 
     onFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     onManualFilterChange(): void {

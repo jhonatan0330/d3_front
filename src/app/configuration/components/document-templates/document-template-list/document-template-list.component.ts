@@ -96,7 +96,7 @@ export class DocumentTemplateListComponent implements OnInit, AfterViewInit, OnD
 
     onFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     openForm(item?: DocumentoPlantillaDTO): void {

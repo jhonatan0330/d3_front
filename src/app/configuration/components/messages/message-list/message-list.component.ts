@@ -106,7 +106,7 @@ export class MessageListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     onMsgFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     reload(): void {

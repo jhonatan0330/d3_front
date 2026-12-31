@@ -1,0 +1,181 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <a routerLink="/intercambio/mapeos" class="text-sm text-primary hover:underline">&larr; Volver a mapeos</a>
+      <h1 class="list-title mt-1">{{ esNuevo() ? 'Nuevo mapeo' : 'Editar mapeo' }}</h1>
+    </div>
+  </div>
+
+  @if (cargando()) {
+    <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+      <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+    </div>
+  }
+
+  <div class="list-panel p-4 space-y-4">
+    <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Datos generales</h2>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <label class="form-label">Nombre</label>
+        <input type="text" class="form-input" [(ngModel)]="mapeo.nombre" placeholder="Ej: Pedido proveedor a pedido de venta" />
+      </div>
+      <div>
+        <label class="form-label">Emisor (código de socio o *)</label>
+        <input type="text" class="form-input" list="mapeoSociosList" [(ngModel)]="mapeo.emisor" placeholder="* = cualquier emisor" />
+        <datalist id="mapeoSociosList">
+          <option value="*">Cualquier emisor</option>
+          @for (s of socios(); track s.llaveTabla) {
+            <option [value]="s.codigo || ''">{{ s.nombre }}</option>
+          }
+        </datalist>
+        <p class="form-helper">Código del socio emisor tal como llega en el XML. Use * como comodín.</p>
+      </div>
+      <div>
+        <label class="form-label">Tipo de documento (XML)</label>
+        <input type="text" class="form-input" [(ngModel)]="mapeo.tipoDocumento" placeholder="Ej: PEDIDO" />
+      </div>
+      <div>
+        <label class="form-label">Plantilla destino</label>
+        <select class="form-select" [ngModel]="mapeo.plantilla" (ngModelChange)="alCambiarPlantilla($event)">
+          <option value="">Seleccione una plantilla</option>
+          @for (p of plantillas(); track p.llaveTabla) {
+            <option [value]="p.llaveTabla">{{ p.nombre }} ({{ p.codigo }})</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <input id="autoConvertir" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary" [(ngModel)]="mapeo.autoConvertir" />
+      <label for="autoConvertir" class="form-label mb-0">Convertir automáticamente al recibir</label>
+    </div>
+    <p class="form-helper">Si hay varios mapeos activos para el mismo tipo de documento, se prioriza el que coincide con el emisor.</p>
+  </div>
+
+  <div class="list-panel">
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Reglas de conversión</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Cada regla toma un campo del XML recibido y lo asigna a un campo de la plantilla destino.
+        </p>
+      </div>
+      <button type="button" class="btn-flat" (click)="agregarRegla()">Agregar regla</button>
+    </div>
+
+    <div class="p-4 space-y-3">
+      @if (!mapeo.campos || mapeo.campos.length === 0) {
+        <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+          No hay reglas configuradas. Agregue al menos una.
+        </div>
+      }
+      @for (regla of mapeo.campos ?? []; track $index) {
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3 bg-gray-50 dark:bg-gray-700/30">
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+            <div class="md:col-span-4">
+              <label class="form-label">Campo destino</label>
+              <select class="form-select" [(ngModel)]="regla.campo">
+                <option value="">Seleccione el campo de la plantilla</option>
+                @for (c of camposDestino(); track c.codigo) {
+                  <option [value]="c.codigo">{{ c.etiqueta }} [{{ c.tipo }}]</option>
+                }
+                @if (regla.campo && !existeDestino(regla.campo)) {
+                  <option [value]="regla.campo">{{ regla.campo }} (no existe en la plantilla)</option>
+                }
+              </select>
+              @if (regla.campo && existeDestino(regla.campo) && tipoDestino(regla.campo)) {
+                <p class="form-helper">Tipo del campo destino: {{ tipoDestino(regla.campo) }}</p>
+              }
+            </div>
+            <div class="md:col-span-3">
+              <label class="form-label">Tipo de regla</label>
+              <select class="form-select" [(ngModel)]="regla.tipo">
+                @for (t of tiposRegla; track t.valor) {
+                  <option [value]="t.valor">{{ t.etiqueta }}</option>
+                }
+              </select>
+            </div>
+            <div class="md:col-span-4">
+              <label class="form-label">
+                @if (regla.tipo === 'DETALLE') {
+                  Origen (código XML del producto)
+                } @else {
+                  Origen (código del campo XML)
+                }
+              </label>
+              <input type="text" class="form-input" [(ngModel)]="regla.origen"
+                     [disabled]="regla.tipo === 'CONSTANTE'"
+                     [placeholder]="regla.tipo === 'CONSTANTE' ? 'No aplica' : (regla.tipo === 'DETALLE' ? 'Ej: producto' : 'Ej: total')" />
+            </div>
+            <div class="md:col-span-1 flex md:justify-end">
+              <button type="button" class="btn-flat-secondary text-red-600 dark:text-red-400" (click)="quitarRegla($index)">Quitar</button>
+            </div>
+          </div>
+
+          @if (regla.tipo === 'DIRECTO') {
+            <p class="form-helper">Copia el valor del campo XML al campo destino, convirtiéndolo al tipo del campo si aplica.</p>
+          }
+          @if (regla.tipo === 'CONSTANTE') {
+            <div>
+              <label class="form-label">Constante</label>
+              <input type="text" class="form-input" [(ngModel)]="regla.constante" placeholder="Valor fijo a asignar" />
+            </div>
+          }
+          @if (regla.tipo === 'DEFECTO') {
+            <div>
+              <label class="form-label">Valor por defecto</label>
+              <input type="text" class="form-input" [(ngModel)]="regla.defecto" placeholder="Se usa si el origen viene vacío" />
+            </div>
+          }
+          @if (regla.tipo === 'MAPA') {
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label class="form-label">Mapa de valores</label>
+                <textarea class="form-textarea font-mono text-xs" rows="3" [(ngModel)]="regla.mapa" placeholder="valorXml=valorDestino&#10;otroValor=otroDestino"></textarea>
+                <p class="form-helper">Una equivalencia por línea con formato valorXml=valorDestino.</p>
+              </div>
+              <div>
+                <label class="form-label">Valor por defecto (opcional)</label>
+                <input type="text" class="form-input" [(ngModel)]="regla.defecto" placeholder="Si no hay equivalencia se usa el valor original" />
+              </div>
+            </div>
+          }
+          @if (regla.tipo === 'FECHA') {
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label class="form-label">Formato de fecha</label>
+                <input type="text" class="form-input" [(ngModel)]="regla.formato" placeholder="yyyy-MM-dd" />
+                <p class="form-helper">Formato Java SimpleDateFormat o vacío para detección automática (ISO, yyyy-MM-dd HH:mm:ss, dd/MM/yyyy...).</p>
+              </div>
+            </div>
+          }
+          @if (regla.tipo === 'NUMERO') {
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label class="form-label">Formato numérico</label>
+                <input type="text" class="form-input" [(ngModel)]="regla.formato" placeholder="#,##0.00" />
+                <p class="form-helper">Formato DecimalFormat o vacío para detección automática (punto decimal).</p>
+              </div>
+            </div>
+          }
+          @if (regla.tipo === 'DETALLE') {
+            <div>
+              <label class="form-label">Parámetros (JSON)</label>
+              <textarea class="form-textarea font-mono text-xs" rows="3" [(ngModel)]="regla.parametros"
+                        placeholder='{"producto":"producto","cantidad":"cantidad","valorUnitario":"valorunitario","valorTotal":"valortotal"}'></textarea>
+              <p class="form-helper">
+                Códigos XML de cada dato dentro de los ítems. Si lo deja vacío se usan: origen + .codigo / .cantidad / .valorunitario / .valortotal.
+              </p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-end gap-2">
+    <a class="btn-flat" routerLink="/intercambio/mapeos">Cancelar</a>
+    <button type="button" class="btn-flat-primary" (click)="guardar()" [disabled]="guardando()">
+      {{ guardando() ? 'Guardando...' : 'Guardar mapeo' }}
+    </button>
+  </div>
+</div>

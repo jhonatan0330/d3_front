@@ -92,7 +92,7 @@ export class AutoTaskListComponent implements OnInit, AfterViewInit, OnDestroy {
 
     onFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     openForm(item?: ProcesoTransicionAutomaticaDTO): void {

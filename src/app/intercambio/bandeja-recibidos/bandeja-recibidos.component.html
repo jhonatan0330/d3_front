@@ -1,0 +1,106 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Bandeja de recibidos</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Documentos XML recibidos por correo o cargados manualmente.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <input #archivoInput type="file" accept=".xml,text/xml,application/xml" class="hidden" (change)="subirArchivo($event)" />
+      <button type="button" class="btn-flat" (click)="seleccionarArchivo(archivoInput)" [disabled]="subiendo()">
+        {{ subiendo() ? 'Subiendo...' : 'Subir XML' }}
+      </button>
+      <button type="button" class="btn-flat-primary" (click)="recibirTodos()" [disabled]="recibiendo()">
+        {{ recibiendo() ? 'Recibiendo...' : 'Recibir todos' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="list-toolbar">
+    <div class="list-filters">
+      <div>
+        <label class="form-label">Buscar</label>
+        <input type="text" class="form-input" [(ngModel)]="filtro.texto" placeholder="Emisor, asunto, tipo, id..." (keyup.enter)="cargar()" />
+      </div>
+      <div>
+        <label class="form-label">Estado</label>
+        <select class="form-select" [(ngModel)]="filtro.estado">
+          <option value="">Todos</option>
+          <option value="RECIBIDO">Recibido</option>
+          <option value="CONVERTIDO">Convertido</option>
+          <option value="RECHAZADO">Rechazado</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2 sm:col-span-2">
+        <button type="button" class="btn-flat-primary" (click)="cargar()">Aplicar</button>
+        <button type="button" class="btn-flat" (click)="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    @if (cargando() && recibidos().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (recibidos().length === 0) {
+      <div class="list-empty">No hay documentos recibidos para mostrar.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Recepción</th>
+              <th class="px-4 py-3">Tipo</th>
+              <th class="px-4 py-3">Emisor</th>
+              <th class="px-4 py-3">Asunto / Id mensaje</th>
+              <th class="px-4 py-3">Origen</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of recibidos(); track item.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer" (click)="verDetalle(item)">
+                <td class="px-4 py-3 whitespace-nowrap text-gray-600 dark:text-gray-300">{{ item.fechaRecepcion || item.fechaCreacion }}</td>
+                <td class="px-4 py-3 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">{{ item.tipoDocumento || '—' }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-medium text-gray-900 dark:text-gray-100">{{ item.emisorNombre || item.emisorCorreo || item.remitenteCorreo || '—' }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.emisorCorreo || item.remitenteCorreo }}</div>
+                  @if (esNoRegistrado(item)) {
+                    <span class="badge bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 mt-1">Emisor no registrado</span>
+                  }
+                </td>
+                <td class="px-4 py-3 max-w-xs">
+                  <div class="truncate">{{ item.asunto || 'Sin asunto' }}</div>
+                  <div class="text-xs font-mono text-gray-500 dark:text-gray-400 truncate">{{ item.idMensaje }}</div>
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">
+                  {{ item.origen || 'CORREO' }}
+                  @if (item.buzonNombre) {
+                    <div class="truncate max-w-40">{{ item.buzonNombre }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado }}</span>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <button type="button" class="btn-flat-secondary" (click)="$event.stopPropagation(); verDetalle(item)">Ver</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ recibidos().length }} registros</span>
+      @if (cargando()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

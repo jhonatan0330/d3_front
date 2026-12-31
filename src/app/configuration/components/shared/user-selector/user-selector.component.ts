@@ -41,7 +41,7 @@ export class UserSelectorComponent implements OnInit, OnDestroy {
         clearTimeout(this.debounceTimer);
         this.debounceTimer = setTimeout(() => {
             this.searchUsers(value);
-        }, 1000);
+        }, 500);
     }
 
     onFocus(): void {

@@ -1,0 +1,300 @@
+<main class="list-page">
+  <header class="list-header">
+    <div>
+      <h1 class="list-title">Archivo de documentos</h1>
+      <p class="form-helper">Diagnostica el destino PostgreSQL, crea migraciones y supervisa los lotes.</p>
+    </div>
+    <button type="button" class="btn-flat-secondary" (click)="loadLots()">Actualizar lotes</button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (isPolling()) {
+    <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300" role="status" aria-live="polite">
+      Procesamiento en segundo plano. El estado de los lotes se actualiza automáticamente.
+    </div>
+  }
+
+  @if (migrationResponse(); as response) {
+    <div class="list-toolbar text-sm" role="status">
+      <p class="font-semibold">{{ response.mensaje }}</p>
+      @if (response.loteKeys?.length) {
+        <p class="mt-1 break-all text-secondary">Lotes: {{ response.loteKeys.join(', ') }}</p>
+      }
+    </div>
+  }
+
+  <section class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+    <form class="list-toolbar space-y-4" [formGroup]="migrationForm" (ngSubmit)="createMigration()">
+      <div>
+        <h2 class="text-lg font-semibold">Nueva migración</h2>
+        <p class="form-helper">La contraseña solo se mantiene en memoria de la aplicación y no se persiste.</p>
+      </div>
+
+      <app-template-selector formControlName="plantilla" label="Plantilla de documentos"></app-template-selector>
+      @if (migrationForm.controls.plantilla.invalid && migrationForm.controls.plantilla.touched) {
+        <p class="text-sm text-red-600">Selecciona una plantilla.</p>
+      }
+
+      <fieldset class="space-y-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+        <legend class="px-1 text-sm font-semibold">Destino PostgreSQL</legend>
+        <label class="form-label">
+          URL JDBC
+          <input class="form-input mt-1" type="text" formControlName="destinoUrl"
+            placeholder="jdbc:postgresql://servidor:5432/base_archivo" autocomplete="url">
+        </label>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="form-label">
+            Usuario
+            <input class="form-input mt-1" type="text" formControlName="destinoUsuario" autocomplete="username">
+          </label>
+          <label class="form-label">
+            Contraseña
+            <input class="form-input mt-1" type="password" formControlName="destinoClave" autocomplete="off">
+          </label>
+        </div>
+        <p class="form-helper">La API recibe URL, usuario y contraseña en un único campo `destino`. No uses `;;` en usuario o contraseña.</p>
+        <button type="button" class="btn-flat-secondary" [disabled]="isCheckingDestination()" (click)="checkDestination()">
+          {{ isCheckingDestination() ? 'Diagnosticando…' : 'Ejecutar preflight' }}
+        </button>
+      </fieldset>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label class="form-label">
+          Fecha inicial
+          <input class="form-input mt-1" type="date" formControlName="fechaInicio">
+        </label>
+        <label class="form-label">
+          Fecha final
+          <input class="form-input mt-1" type="date" formControlName="fechaFin">
+        </label>
+        <label class="form-label">
+          Documentos por lote
+          <input class="form-input mt-1" type="number" min="1" max="10000" formControlName="tamanoLote">
+        </label>
+      </div>
+
+      <label class="flex items-start gap-2 text-sm">
+        <input class="mt-1" type="checkbox" formControlName="procesarAhora">
+        <span>Procesar los lotes en segundo plano después de crearlos.</span>
+      </label>
+      <label class="flex items-start gap-2 text-sm">
+        <input class="mt-1" type="checkbox" formControlName="purgaAuto">
+        <span>Activar purga automática solo después de superar la verificación integral.</span>
+      </label>
+
+      <button type="submit" class="btn-flat-primary" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Creando…' : 'Crear migración' }}
+      </button>
+    </form>
+
+    <section class="list-toolbar space-y-4">
+      <div>
+        <h2 class="text-lg font-semibold">Diagnóstico del destino</h2>
+        <p class="form-helper">Preflight comprueba conexión y compatibilidad sin crear lotes ni modificar documentos.</p>
+      </div>
+
+      @if (preflight(); as result) {
+        <div class="flex flex-wrap gap-2">
+          <span class="badge" [class.badge-success]="result.destinoConfigurado" [class.badge-error]="!result.destinoConfigurado">
+            {{ result.destinoConfigurado ? 'Destino configurado' : 'Destino no configurado' }}
+          </span>
+          <span class="badge" [class.badge-success]="result.destinoConecta" [class.badge-error]="!result.destinoConecta">
+            {{ result.destinoConecta ? 'Conexión correcta' : 'Sin conexión' }}
+          </span>
+        </div>
+
+        @if (result.urlSegura) {
+          <p class="break-all text-sm"><strong>Destino:</strong> {{ result.urlSegura }}</p>
+        }
+        <div class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+          <p><strong>Tamaño de lote:</strong> {{ result.tamanoLote ?? '—' }}</p>
+          <p><strong>Página de copia:</strong> {{ result.tamanoPaginaCopia ?? '—' }}</p>
+          <p><strong>Página de purga:</strong> {{ result.tamanoPaginaPurga ?? '—' }}</p>
+        </div>
+
+        @for (section of [
+          { title: 'Tablas faltantes en origen', values: result.tablasFaltantesOrigen },
+          { title: 'Tablas faltantes en destino', values: result.tablasFaltantesDestino },
+          { title: 'Diferencias de columnas', values: result.diferenciasColumnas },
+          { title: 'Referencias FK bloqueantes', values: result.referenciasBloqueantes },
+          { title: 'Mensajes', values: result.mensajes }
+        ]; track section.title) {
+          @if (section.values?.length) {
+            <div class="rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">
+              <h3 class="font-semibold">{{ section.title }} ({{ section.values.length }})</h3>
+              <ul class="mt-2 max-h-40 space-y-1 overflow-y-auto break-words">
+                @for (item of section.values; track $index) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      } @else {
+        <p class="text-sm text-secondary">Ejecuta el preflight para revisar la conexión y el esquema antes de migrar.</p>
+      }
+    </section>
+  </section>
+
+  <section class="list-toolbar space-y-3">
+    <div>
+      <h2 class="text-lg font-semibold">Procesar lotes pendientes</h2>
+      <p class="form-helper">Encola hasta 50 lotes y consulta su estado automáticamente. El override de purga no cambia la configuración guardada en cada lote.</p>
+    </div>
+    <form class="flex flex-col gap-3 sm:flex-row sm:items-end" [formGroup]="pendingForm" (ngSubmit)="processPendingLots()">
+      <label class="form-label">
+        Cantidad de lotes (1–50)
+        <input class="form-input mt-1 sm:w-40" type="number" min="1" max="50" formControlName="cantidadLotes">
+      </label>
+      <label class="form-label">
+        Purga automática en esta ejecución
+        <select class="form-select mt-1 sm:w-72" formControlName="purgaAuto">
+          <option value="false">Usar configuración de cada lote</option>
+          <option value="true">Activar para esta ejecución</option>
+          <option value="disabled">Desactivar para esta ejecución</option>
+        </select>
+      </label>
+      <button type="submit" class="btn-flat-primary" [disabled]="isSubmitting()">Encolar procesamiento</button>
+    </form>
+  </section>
+
+  <section class="list-panel">
+    <div class="border-b border-gray-200 p-4 dark:border-gray-700">
+      <h2 class="text-lg font-semibold">Lotes de archivo</h2>
+      <form class="list-filters mt-4" [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+        <label class="form-label">
+          Llave
+          <input class="form-input mt-1" type="search" formControlName="key">
+        </label>
+        <label class="form-label">
+          Plantilla
+          <input class="form-input mt-1" type="search" formControlName="plantilla">
+        </label>
+        <label class="form-label">
+          Estado
+          <input class="form-input mt-1" type="search" formControlName="state" placeholder="VERIFICADO">
+        </label>
+        <label class="form-label">
+          Creado desde
+          <input class="form-input mt-1" type="date" formControlName="fechaCreacionDesde">
+        </label>
+        <label class="form-label">
+          Creado hasta
+          <input class="form-input mt-1" type="date" formControlName="fechaCreacionHasta">
+        </label>
+        <div class="flex items-end gap-2">
+          <button type="submit" class="btn-flat-primary">Filtrar</button>
+          <button type="button" class="btn-flat" (click)="clearFilters()">Limpiar</button>
+        </div>
+      </form>
+    </div>
+
+    @if (isLoadingLots()) {
+      <div class="h-1 w-full overflow-hidden bg-gray-200 dark:bg-gray-700" role="progressbar" aria-label="Cargando lotes">
+        <div class="h-full w-2/5 animate-pulse rounded bg-primary"></div>
+      </div>
+    }
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-left text-sm">
+        <thead class="bg-gray-50 text-xs uppercase text-gray-600 dark:bg-gray-900 dark:text-gray-300">
+          <tr>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-4 py-3">Plantilla</th>
+            <th class="px-4 py-3">Destino</th>
+            <th class="px-4 py-3">Rango</th>
+            <th class="px-4 py-3">Documentos</th>
+            <th class="px-4 py-3">Creación</th>
+            <th class="px-4 py-3">Acceso</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lot of lots(); track lot.key) {
+            <tr class="cursor-pointer border-t border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900"
+              [class.bg-primary-50]="selectedLot()?.key === lot.key" (click)="selectLot(lot)">
+              <td class="px-4 py-3"><span class="badge badge-info">{{ lot.state || '—' }}</span></td>
+              <td class="px-4 py-3">{{ lot.plantilla || '—' }}</td>
+              <td class="px-4 py-3">{{ lot.destinoUrl || '—' }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">{{ lot.fechaInicio || '—' }} – {{ lot.fechaFin || '—' }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">{{ lot.documentosVerificados ?? 0 }}/{{ lot.cantidadDocumentos ?? 0 }} verificados</td>
+              <td class="px-4 py-3 whitespace-nowrap">{{ lot.fechaCreacion || '—' }}</td>
+              <td class="px-4 py-3">
+                <button type="button" class="btn-flat-secondary" (click)="selectLot(lot); $event.stopPropagation()">Detalle</button>
+              </td>
+            </tr>
+          } @empty {
+            @if (!isLoadingLots()) {
+              <tr>
+                <td colspan="7" class="px-4 py-8 text-center text-secondary">No hay lotes para los filtros seleccionados.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="flex items-center justify-between border-t border-gray-200 p-4 text-sm dark:border-gray-700">
+      <span>Filas {{ lots().length ? pageOffset() + 1 : 0 }}–{{ pageOffset() + lots().length }}</span>
+      <div class="flex gap-2">
+        <button type="button" class="btn-flat-secondary" [disabled]="pageOffset() === 0 || isLoadingLots()" (click)="previousPage()">Anterior</button>
+        <button type="button" class="btn-flat-secondary" [disabled]="!hasNextPage() || isLoadingLots()" (click)="nextPage()">Siguiente</button>
+      </div>
+    </footer>
+  </section>
+
+  @if (selectedLot(); as lot) {
+    <section class="list-toolbar space-y-4">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold">Detalle del lote</h2>
+          <p class="break-all text-sm text-secondary">{{ lot.key }}</p>
+        </div>
+        <span class="badge badge-info">{{ lot.state || '—' }}</span>
+      </div>
+
+      @if (isLoadingDetail()) {
+        <div class="h-1 w-full overflow-hidden rounded bg-gray-200 dark:bg-gray-700" role="progressbar" aria-label="Cargando detalle">
+          <div class="h-full w-2/5 animate-pulse rounded bg-primary"></div>
+        </div>
+      }
+
+      <div class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+        <p><strong>Plantilla:</strong> {{ lot.plantilla || '—' }}</p>
+        <p><strong>Destino:</strong> {{ lot.destinoUrl || '—' }}</p>
+        <p><strong>Rango:</strong> {{ lot.fechaInicio || '—' }} – {{ lot.fechaFin || '—' }}</p>
+        <p><strong>Purga automática:</strong> {{ lot.purgaAuto ? 'Sí' : 'No' }}</p>
+        <p><strong>Total:</strong> {{ lot.cantidadDocumentos ?? 0 }}</p>
+        <p><strong>Pendientes:</strong> {{ lot.documentosPendientes ?? 0 }}</p>
+        <p><strong>Copiados:</strong> {{ lot.documentosCopiados ?? 0 }}</p>
+        <p><strong>Verificados:</strong> {{ lot.documentosVerificados ?? 0 }}</p>
+        <p><strong>Purgados:</strong> {{ lot.documentosPurgados ?? 0 }}</p>
+        <p><strong>Última llave:</strong> {{ lot.ultimaLlave || '—' }}</p>
+        <p><strong>Actualizado:</strong> {{ lot.fechaActualizacion || '—' }}</p>
+      </div>
+
+      @if (lot.ultimoError) {
+        <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300" role="alert">
+          <strong>Último error:</strong> {{ lot.ultimoError }}
+        </div>
+      }
+
+      <div class="flex flex-wrap gap-2">
+        @if (canProcess(lot)) {
+          <button type="button" class="btn-flat-primary" [disabled]="isSubmitting()" (click)="processLot()">Procesar lote</button>
+        }
+        @if (canVerify(lot)) {
+          <button type="button" class="btn-flat" [disabled]="isSubmitting()" (click)="verifyLot()">Verificar lote</button>
+        }
+        @if (canPurge(lot)) {
+          <button type="button" class="btn-flat-primary border-red-700 bg-red-700 hover:bg-red-800" [disabled]="isSubmitting()" (click)="purgeLot()">Purgar origen…</button>
+        }
+      </div>
+      <p class="form-helper">La purga elimina datos de origen y siempre exige confirmación. La verificación nunca elimina datos.</p>
+    </section>
+  }
+</main>

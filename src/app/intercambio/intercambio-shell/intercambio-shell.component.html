@@ -1,0 +1,14 @@
+<div class="flex h-full min-w-0 flex-col">
+  <div class="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-700">
+    @for (tab of tabs; track tab.route) {
+      <a [routerLink]="tab.route"
+         routerLinkActive="border-primary text-primary"
+         class="whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-xs font-medium text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 sm:px-4 sm:py-3 sm:text-sm">
+        {{ tab.label }}
+      </a>
+    }
+  </div>
+  <div class="min-w-0 flex-1 overflow-auto">
+    <router-outlet />
+  </div>
+</div>

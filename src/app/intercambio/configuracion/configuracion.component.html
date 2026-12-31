@@ -1,0 +1,155 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Configuración de intercambio</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Identidad de esta instalación D3 y registro de conversiones a documentos internos.</p>
+    </div>
+  </div>
+
+  <div class="list-panel p-4 space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Identidad de la organización</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400">Datos con los que esta instalación se identifica como emisor y receptor en el protocolo XML de intercambio.</p>
+      </div>
+      @if (identidad(); as actual) {
+        <div class="text-right text-xs text-gray-500 dark:text-gray-400">
+          @if (actual.fechaActualizacion) {
+            <div>Actualizada: {{ actual.fechaActualizacion }}</div>
+          }
+          @if (actual.estado) {
+            <div>Estado: {{ actual.estado === 'A' ? 'Activa' : 'Inactiva' }}</div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (cargandoIdentidad()) {
+      <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+        <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <label class="form-label">Código *</label>
+        <input type="text" class="form-input" [(ngModel)]="formulario.codigo" placeholder="Ej: MIEMPRESA" [disabled]="guardandoIdentidad()" />
+        <p class="form-helper">Código propio incluido en el XML (emisor/receptor codigo).</p>
+      </div>
+      <div>
+        <label class="form-label">Nombre *</label>
+        <input type="text" class="form-input" [(ngModel)]="formulario.nombre" placeholder="Razón social" [disabled]="guardandoIdentidad()" />
+      </div>
+      <div>
+        <label class="form-label">Identificador</label>
+        <input type="text" class="form-input" [(ngModel)]="formulario.identificador" placeholder="NIT / identificación tributaria" [disabled]="guardandoIdentidad()" />
+        <p class="form-helper">Se usa para validar la recepción de mensajes dirigidos a esta instalación.</p>
+      </div>
+      <div>
+        <label class="form-label">Correo</label>
+        <input type="email" class="form-input" [(ngModel)]="formulario.correo" placeholder="intercambio@empresa.com" [disabled]="guardandoIdentidad()" />
+        <p class="form-helper">Correo emisor por defecto y dirección reconocida como receptora.</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="btn-flat-primary" (click)="guardarIdentidad()" [disabled]="guardandoIdentidad() || cargandoIdentidad()">
+        {{ guardandoIdentidad() ? 'Guardando...' : 'Guardar identidad' }}
+      </button>
+      <button type="button" class="btn-flat" (click)="cargarIdentidad()" [disabled]="cargandoIdentidad() || guardandoIdentidad()">Recargar</button>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Registro de conversiones</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Historial de mensajes recibidos convertidos a documentos internos, incluyendo intentos fallidos.</p>
+    </div>
+
+    <div class="list-toolbar border-b border-gray-200 dark:border-gray-700">
+      <div class="list-filters">
+        <div>
+          <label class="form-label">Buscar</label>
+          <input type="text" class="form-input" [(ngModel)]="filtroConversion.texto" placeholder="Nombre de documento o error..." (keyup.enter)="cargarConversiones()" />
+        </div>
+        <div>
+          <label class="form-label">Estado</label>
+          <select class="form-select" [(ngModel)]="filtroConversion.estado">
+            <option value="">Todos</option>
+            <option value="CONVERTIDO">Convertido</option>
+            <option value="ERROR">Error</option>
+          </select>
+        </div>
+        <div class="flex items-end gap-2 sm:col-span-2">
+          <button type="button" class="btn-flat-primary" (click)="cargarConversiones()">Aplicar</button>
+          <button type="button" class="btn-flat" (click)="limpiarFiltrosConversion()">Limpiar</button>
+        </div>
+      </div>
+    </div>
+
+    @if (cargandoConversiones() && conversiones().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (conversiones().length === 0) {
+      <div class="list-empty">No hay conversiones registradas.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3">Mapeo</th>
+              <th class="px-4 py-3">Documento generado</th>
+              <th class="px-4 py-3">Usuario</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of conversiones(); track c.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 align-top hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                <td class="px-4 py-3 whitespace-nowrap text-gray-600 dark:text-gray-300">{{ c.fechaCreacion || '—' }}</td>
+                <td class="px-4 py-3">
+                  <span class="badge" [ngClass]="estadoConversionClase(c.estado)">{{ c.estado || '—' }}</span>
+                </td>
+                <td class="px-4 py-3">{{ c.mapeoNombre || '—' }}</td>
+                <td class="px-4 py-3">
+                  @if (c.estado === 'CONVERTIDO') {
+                    <div class="font-medium text-gray-900 dark:text-gray-100">{{ c.nombreDocumento || c.documento || '—' }}</div>
+                    @if (c.documento) {
+                      <div class="text-xs font-mono text-gray-500 dark:text-gray-400 break-all">{{ c.documento }}</div>
+                    }
+                  } @else {
+                    <div class="text-xs text-red-700 dark:text-red-300 whitespace-pre-line">{{ c.error || 'Error en la conversión' }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{{ c.usuario || '—' }}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="flex justify-end gap-1">
+                    @if (c.recibido) {
+                      <a class="btn-flat-secondary" [routerLink]="['/intercambio/bandeja', c.recibido]">Ver recibido</a>
+                    }
+                    @if (c.estado === 'CONVERTIDO' && c.documento && c.plantilla) {
+                      <a class="btn-flat-secondary" [routerLink]="['/document', c.plantilla, c.documento]">Abrir documento</a>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ conversiones().length }} registros</span>
+      @if (cargandoConversiones()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

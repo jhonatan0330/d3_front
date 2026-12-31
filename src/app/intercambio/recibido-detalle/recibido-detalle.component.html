@@ -1,0 +1,295 @@
+<div class="list-page">
+  <div class="list-header">
+    <div class="min-w-0">
+      <a routerLink="/intercambio/bandeja" class="text-sm text-primary hover:underline">&larr; Volver a la bandeja</a>
+      @if (recibido(); as item) {
+        <h1 class="list-title mt-1 flex flex-wrap items-center gap-2">
+          <span>{{ item.tipoDocumento || 'Documento recibido' }}</span>
+          <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado }}</span>
+        </h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 break-all">{{ item.idMensaje }}</p>
+      } @else {
+        <h1 class="list-title mt-1">Documento recibido</h1>
+      }
+    </div>
+    @if (recibido(); as item) {
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-flat" (click)="toggleXml()">
+          {{ verXml() ? 'Ocultar XML' : 'Ver XML' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (cargando()) {
+    <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+      <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+    </div>
+  }
+
+  @if (recibido(); as item) {
+    @if (item.estado === 'RECHAZADO') {
+      <div class="rounded-xl border border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-900/20 p-4">
+        <p class="font-semibold text-red-800 dark:text-red-300">Mensaje rechazado</p>
+        <p class="text-sm text-red-700 dark:text-red-300 mt-1 whitespace-pre-line">{{ item.motivo || 'Sin motivo registrado' }}</p>
+      </div>
+    }
+    @if (item.emisorRegistrado === false || (!item.socio && item.estado !== 'RECHAZADO')) {
+      <div class="rounded-xl border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-4">
+        <p class="font-semibold text-amber-800 dark:text-amber-300">Emisor no registrado</p>
+        <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
+          El emisor {{ item.emisorCorreo || item.remitenteCorreo || 'desconocido' }} no existe como socio activo.
+          Puede registrarlo en la pestaña Socios y luego convertir el mensaje.
+        </p>
+      </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 list-panel p-4 space-y-4">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Información del mensaje</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 text-sm">
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Tipo documento</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.tipoDocumento || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Fecha mensaje</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.fechaMensaje || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Fecha recepción</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.fechaRecepcion || item.fechaCreacion || '—' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Origen</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.origen || 'CORREO' }}</p>
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Buzón</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.buzonNombre || '—' }}</p>
+            @if (item.buzonCorreo) {
+              <p class="text-xs text-gray-500 dark:text-gray-400">{{ item.buzonCorreo }}</p>
+            }
+          </div>
+          <div>
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Carpeta / UID</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.carpeta || '—' }}{{ item.uidCorreo !== undefined && item.uidCorreo !== null ? ' / ' + item.uidCorreo : '' }}</p>
+          </div>
+          <div class="sm:col-span-2 xl:col-span-3">
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Asunto</p>
+            <p class="font-medium text-gray-900 dark:text-gray-100">{{ item.asunto || '—' }}</p>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Hash SHA-256</p>
+            @if (item.hashValido) {
+              <span class="badge bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">Hash válido</span>
+            } @else {
+              <span class="badge bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">Hash inválido</span>
+            }
+          </div>
+          <p class="text-xs font-mono break-all text-gray-700 dark:text-gray-300 mt-1">Declarado: {{ item.hash || '—' }}</p>
+          <p class="text-xs font-mono break-all text-gray-500 dark:text-gray-400">Calculado: {{ item.hashCalculado || '—' }}</p>
+        </div>
+      </div>
+
+      <div class="list-panel p-4 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Emisor</h2>
+          <dl class="mt-2 text-sm space-y-1">
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Nombre</dt><dd class="text-right">{{ item.emisorNombre || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Código</dt><dd class="text-right">{{ item.emisorCodigo || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Identificador</dt><dd class="text-right break-all">{{ item.emisorIdentificador || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Correo</dt><dd class="text-right break-all">{{ item.emisorCorreo || item.remitenteCorreo || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Socio</dt><dd class="text-right">{{ item.socioNombre || 'No registrado' }}</dd></div>
+          </dl>
+        </div>
+        <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Receptor</h2>
+          <dl class="mt-2 text-sm space-y-1">
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Código</dt><dd class="text-right">{{ item.receptorCodigo || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Identificador</dt><dd class="text-right break-all">{{ item.receptorIdentificador || '—' }}</dd></div>
+            <div class="flex justify-between gap-2"><dt class="text-gray-500 dark:text-gray-400">Correo</dt><dd class="text-right break-all">{{ item.receptorCorreo || '—' }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="list-panel">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Conversión</h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Genere un documento interno a partir de las reglas de mapeo.</p>
+        </div>
+        <div class="p-4 space-y-3">
+          <div>
+            <label class="form-label">Mapeo</label>
+            <select class="form-select" [(ngModel)]="mapeoSeleccionado" [disabled]="item.estado !== 'RECIBIDO' || convirtiendo()">
+              <option value="">Automático (mapeo activo del emisor)</option>
+              @for (m of mapeosElegibles(); track m.llaveTabla) {
+                <option [value]="m.llaveTabla">{{ m.nombre }} ({{ m.emisor === '*' ? 'cualquier emisor' : m.emisor }})</option>
+              }
+            </select>
+          </div>
+          <button type="button" class="btn-flat-primary w-full" (click)="convertir()"
+                  [disabled]="item.estado !== 'RECIBIDO' || convirtiendo()">
+            {{ convirtiendo() ? 'Convirtiendo...' : (item.estado === 'CONVERTIDO' ? 'Mensaje ya convertido' : 'Convertir documento') }}
+          </button>
+          @if (item.estado === 'CONVERTIDO') {
+            <p class="form-helper">El mensaje ya fue convertido. Revise el historial de conversiones.</p>
+          }
+        </div>
+        <div class="border-t border-gray-200 dark:border-gray-700 p-4 space-y-3">
+          <div>
+            <label class="form-label">Acuse de recibo</label>
+            <input type="text" class="form-input" [(ngModel)]="mensajeAcuse" placeholder="Mensaje opcional para el acuse" [disabled]="enviandoAcuse()" />
+          </div>
+          <button type="button" class="btn-flat w-full" (click)="enviarAcuse()" [disabled]="enviandoAcuse() || item.estado === 'RECHAZADO'">
+            {{ enviandoAcuse() ? 'Enviando acuse...' : 'Enviar acuse' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="list-panel">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Historial de conversiones</h2>
+        </div>
+        @if (conversiones().length === 0) {
+          <div class="list-empty">Sin conversiones registradas.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+                <tr>
+                  <th class="px-4 py-2">Fecha</th>
+                  <th class="px-4 py-2">Estado</th>
+                  <th class="px-4 py-2">Mapeo</th>
+                  <th class="px-4 py-2">Documento</th>
+                  <th class="px-4 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of conversiones(); track c.llaveTabla) {
+                  <tr class="border-t border-gray-200 dark:border-gray-700 align-top">
+                    <td class="px-4 py-2 whitespace-nowrap text-gray-600 dark:text-gray-300">{{ c.fechaCreacion }}</td>
+                    <td class="px-4 py-2">
+                      <span class="badge" [ngClass]="estadoClase(c.estado)">{{ c.estado }}</span>
+                    </td>
+                    <td class="px-4 py-2">{{ c.mapeoNombre || '—' }}</td>
+                    <td class="px-4 py-2">
+                      @if (c.estado === 'CONVERTIDO') {
+                        <div class="font-medium">{{ c.nombreDocumento || c.documento }}</div>
+                        <div class="text-xs font-mono text-gray-500 dark:text-gray-400">{{ c.documento }}</div>
+                      } @else {
+                        <div class="text-xs text-red-700 dark:text-red-300 whitespace-pre-line">{{ c.error || 'Error en la conversión' }}</div>
+                      }
+                    </td>
+                    <td class="px-4 py-2 text-right whitespace-nowrap">
+                      @if (c.estado === 'CONVERTIDO' && c.documento && c.plantilla) {
+                        <a class="btn-flat-secondary" [routerLink]="['/document', c.plantilla, c.documento]">Abrir</a>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="list-panel">
+      <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Campos del documento</h2>
+      </div>
+      @if (!item.campos || item.campos.length === 0) {
+        <div class="list-empty">El mensaje no contiene campos de documento.</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+              <tr>
+                <th class="px-4 py-2">Código</th>
+                <th class="px-4 py-2">Etiqueta</th>
+                <th class="px-4 py-2">Tipo</th>
+                <th class="px-4 py-2">Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (campo of item.campos; track $index) {
+                <tr class="border-t border-gray-200 dark:border-gray-700">
+                  <td class="px-4 py-2 font-mono text-xs whitespace-nowrap">{{ campo.codigo }}</td>
+                  <td class="px-4 py-2">{{ campo.etiqueta || '—' }}</td>
+                  <td class="px-4 py-2">{{ campo.tipo || '—' }}</td>
+                  <td class="px-4 py-2 break-all">{{ campo.valor }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    @if (item.detalle && item.detalle.length > 0) {
+      <div class="list-panel">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Detalle ({{ item.detalle.length }} ítems)</h2>
+        </div>
+        <div class="p-4 space-y-4">
+          @for (det of item.detalle; track $index) {
+            <div class="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+              <div class="bg-gray-50 dark:bg-gray-700/50 px-3 py-2 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
+                Ítem {{ det.secuencia }}
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <tbody>
+                    @for (campo of det.campos; track $index) {
+                      <tr class="border-t border-gray-200 dark:border-gray-700">
+                        <td class="px-3 py-2 font-mono text-xs whitespace-nowrap w-1/3">{{ campo.codigo }}</td>
+                        <td class="px-3 py-2">{{ campo.etiqueta || '—' }}</td>
+                        <td class="px-3 py-2 break-all">{{ campo.valor }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (item.adjuntos && item.adjuntos.length > 0) {
+      <div class="list-panel">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Adjuntos ({{ item.adjuntos.length }})</h2>
+        </div>
+        <div class="p-4 space-y-2">
+          @for (adjunto of item.adjuntos; track $index) {
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm">
+              <span class="font-medium">{{ adjunto.nombre || 'adjunto' }}</span>
+              <span class="text-xs text-gray-500 dark:text-gray-400">{{ adjunto.tipo || 'application/octet-stream' }} · {{ tamanoAdjunto(adjunto) }} (base64)</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (verXml()) {
+      <div class="list-panel">
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">XML original</h2>
+          <button type="button" class="btn-flat-secondary" (click)="toggleXml()">Cerrar</button>
+        </div>
+        <pre class="p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all text-gray-800 dark:text-gray-200">{{ item.xml }}</pre>
+      </div>
+    }
+  } @else if (!cargando()) {
+    <div class="list-panel">
+      <div class="list-empty">No se encontró el registro recibido.</div>
+    </div>
+  }
+</div>

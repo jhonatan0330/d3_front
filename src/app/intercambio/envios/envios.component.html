@@ -1,0 +1,191 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Envíos</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Documentos XML enviados por correo a otras instalaciones.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="btn-flat-primary" (click)="nuevoEnvio()">{{ mostrarFormulario() ? 'Cerrar formulario' : 'Nuevo envío' }}</button>
+    </div>
+  </div>
+
+  @if (mostrarFormulario()) {
+    <div class="list-toolbar space-y-4">
+      <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Enviar documento</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label class="form-label">Perfil de salida</label>
+          <select class="form-select" [(ngModel)]="envio.perfil" (ngModelChange)="alCambiarPerfil()">
+            <option value="">Seleccione un perfil</option>
+            @for (p of perfiles(); track p.llaveTabla) {
+              <option [value]="p.llaveTabla">{{ p.nombre }} · {{ p.tipoDocumento }}</option>
+            }
+          </select>
+          @if (perfiles().length === 0) {
+            <p class="form-helper">No hay perfiles de salida activos. Cree uno en la pestaña Perfiles de salida.</p>
+          }
+        </div>
+        <div>
+          <label class="form-label">Documento (llave)</label>
+          <input type="text" class="form-input" [(ngModel)]="envio.documento" placeholder="Llave del pedido de venta (cpdv_llave)" />
+        </div>
+        <div>
+          <label class="form-label">Correo destino</label>
+          <input type="email" class="form-input" [(ngModel)]="envio.correoDestino" placeholder="destino@empresa.com" />
+          <p class="form-helper">Si lo deja vacío se usa el correo configurado en el perfil.</p>
+        </div>
+        <div>
+          <label class="form-label">Asunto</label>
+          <input type="text" class="form-input" [(ngModel)]="envio.asunto" placeholder="Opcional" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-flat-primary" (click)="enviar()" [disabled]="enviando()">
+          {{ enviando() ? 'Enviando...' : 'Enviar XML' }}
+        </button>
+        <button type="button" class="btn-flat" (click)="mostrarFormulario.set(false)" [disabled]="enviando()">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  <div class="list-toolbar">
+    <div class="list-filters">
+      <div>
+        <label class="form-label">Buscar</label>
+        <input type="text" class="form-input" [(ngModel)]="filtro.texto" placeholder="Asunto, destino, tipo, id..." (keyup.enter)="cargar()" />
+      </div>
+      <div>
+        <label class="form-label">Estado</label>
+        <select class="form-select" [(ngModel)]="filtro.estado">
+          <option value="">Todos</option>
+          <option value="PENDIENTE">Pendiente</option>
+          <option value="ENVIADO">Enviado</option>
+          <option value="ERROR">Error</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2 sm:col-span-2">
+        <button type="button" class="btn-flat-primary" (click)="cargar()">Aplicar</button>
+        <button type="button" class="btn-flat" (click)="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    @if (cargando() && envios().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (envios().length === 0) {
+      <div class="list-empty">No hay envíos registrados.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Fecha</th>
+              <th class="px-4 py-3">Tipo</th>
+              <th class="px-4 py-3">Documento / Perfil</th>
+              <th class="px-4 py-3">Destino</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of envios(); track item.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                <td class="px-4 py-3 whitespace-nowrap text-gray-600 dark:text-gray-300">
+                  <div>{{ item.fechaCreacion }}</div>
+                  @if (item.fechaEnvio) {
+                    <div class="text-xs text-gray-500 dark:text-gray-400">Envío: {{ item.fechaEnvio }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap font-medium">{{ item.tipoDocumento || '—' }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-medium">{{ item.documentoNombre || item.asunto || '—' }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.perfilNombre || 'Sin perfil' }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div>{{ item.correoDestino }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.socioNombre || 'Emisor no registrado' }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado }}</span>
+                  <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Intentos: {{ item.intentos ?? 0 }}</div>
+                  @if (item.error) {
+                    <div class="text-xs text-red-600 dark:text-red-400 max-w-xs whitespace-pre-line">{{ item.error }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="flex justify-end gap-1">
+                    <button type="button" class="btn-flat-secondary" (click)="verDetalle(item)">Detalle</button>
+                    <button type="button" class="btn-flat-secondary" (click)="reenviar(item)" [disabled]="reenviando()">Reenviar</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ envios().length }} registros</span>
+      @if (cargando()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (cargandoDetalle()) {
+    <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+      <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+    </div>
+  }
+
+  @if (detalle(); as d) {
+    <div class="list-panel">
+      <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Detalle del envío</h2>
+          <p class="text-xs font-mono text-gray-500 dark:text-gray-400 break-all">{{ d.idMensaje }}</p>
+        </div>
+        <button type="button" class="btn-flat-secondary" (click)="cerrarDetalle()">Cerrar</button>
+      </div>
+      <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+        <div>
+          <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Estado</p>
+          <span class="badge" [ngClass]="estadoClase(d.estado)">{{ d.estado }}</span>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Destino</p>
+          <p class="font-medium break-all">{{ d.correoDestino }}</p>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Asunto</p>
+          <p class="font-medium">{{ d.asunto || '—' }}</p>
+        </div>
+        <div>
+          <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Documento</p>
+          <p class="font-medium">{{ d.documentoNombre || '—' }}</p>
+          <p class="text-xs font-mono text-gray-500 dark:text-gray-400 break-all">{{ d.documento || '' }}</p>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4">
+          <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Hash SHA-256</p>
+          <p class="text-xs font-mono break-all">{{ d.hash || '—' }}</p>
+        </div>
+        @if (d.error) {
+          <div class="sm:col-span-2 lg:col-span-4">
+            <p class="text-xs uppercase text-gray-500 dark:text-gray-400">Error</p>
+            <p class="text-sm text-red-600 dark:text-red-400 whitespace-pre-line">{{ d.error }}</p>
+          </div>
+        }
+      </div>
+      <div class="border-t border-gray-200 dark:border-gray-700">
+        <pre class="p-4 text-xs overflow-x-auto whitespace-pre-wrap break-all text-gray-800 dark:text-gray-200">{{ d.xml }}</pre>
+      </div>
+    </div>
+  }
+</div>

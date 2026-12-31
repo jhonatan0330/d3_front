@@ -89,7 +89,7 @@ export class IndicatorListComponent implements OnInit, AfterViewInit, OnDestroy 
 
     onFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     onImageError(event: Event): void {

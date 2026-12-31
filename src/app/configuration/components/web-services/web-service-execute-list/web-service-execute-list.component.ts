@@ -111,7 +111,7 @@ export class WebServiceExecuteListComponent implements OnInit, AfterViewInit, On
 
     onExecFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     retryExecution(exec: WebServiceEjecucionDTO): void {

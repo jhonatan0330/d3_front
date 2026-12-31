@@ -102,7 +102,7 @@ export class PropertyValueListComponent implements OnInit, AfterViewInit, OnDest
 
     onFilterInput(): void {
         clearTimeout(this.debounceTimer);
-        this.debounceTimer = setTimeout(() => this.reload(), 1000);
+        this.debounceTimer = setTimeout(() => this.reload(), 500);
     }
 
     getOrigenLabel(origen: string): string {

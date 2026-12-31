@@ -1,0 +1,104 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Mapeos</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Reglas para convertir los campos del XML recibido en un documento de su instalación.</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a class="btn-flat-primary" routerLink="/intercambio/mapeos/new">Nuevo mapeo</a>
+    </div>
+  </div>
+
+  <div class="list-toolbar">
+    <div class="list-filters">
+      <div>
+        <label class="form-label">Buscar</label>
+        <input type="text" class="form-input" [(ngModel)]="filtro.texto" placeholder="Nombre, emisor, tipo..." (keyup.enter)="cargar()" />
+      </div>
+      <div>
+        <label class="form-label">Estado</label>
+        <select class="form-select" [(ngModel)]="filtro.estado">
+          <option value="">Todos</option>
+          <option value="A">Activo</option>
+          <option value="I">Inactivo</option>
+        </select>
+      </div>
+      <div class="flex items-end gap-2 sm:col-span-2">
+        <button type="button" class="btn-flat-primary" (click)="cargar()">Aplicar</button>
+        <button type="button" class="btn-flat" (click)="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="list-panel">
+    @if (cargando() && mapeos().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (mapeos().length === 0) {
+      <div class="list-empty">No hay mapeos configurados.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Nombre</th>
+              <th class="px-4 py-3">Emisor</th>
+              <th class="px-4 py-3">Tipo documento</th>
+              <th class="px-4 py-3">Plantilla destino</th>
+              <th class="px-4 py-3">Reglas</th>
+              <th class="px-4 py-3">Auto convertir</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of mapeos(); track item.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30">
+                <td class="px-4 py-3 font-medium text-gray-900 dark:text-gray-100">{{ item.nombre }}</td>
+                <td class="px-4 py-3">
+                  @if (item.emisor === '*' || !item.emisor) {
+                    <span class="text-gray-500 dark:text-gray-400">Cualquiera (*)</span>
+                  } @else {
+                    <span class="font-mono text-xs">{{ item.emisor }}</span>
+                  }
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">{{ item.tipoDocumento }}</td>
+                <td class="px-4 py-3">{{ item.plantillaNombre || '—' }}</td>
+                <td class="px-4 py-3">{{ item.campos?.length ?? 0 }}</td>
+                <td class="px-4 py-3">
+                  @if (item.autoConvertir) {
+                    <span class="badge bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">Sí</span>
+                  } @else {
+                    <span class="text-gray-500 dark:text-gray-400">No</span>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado === 'A' ? 'Activo' : 'Inactivo' }}</span>
+                </td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="flex justify-end gap-1">
+                    <a class="btn-flat-secondary" [routerLink]="['/intercambio/mapeos', item.llaveTabla]">Editar</a>
+                    <button type="button" class="btn-flat-secondary" (click)="cambiarEstado(item)">
+                      {{ item.estado === 'A' ? 'Inactivar' : 'Activar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ mapeos().length }} registros</span>
+      @if (cargando()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

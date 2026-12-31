@@ -1,0 +1,265 @@
+<div class="list-page">
+  <div class="list-header">
+    <div>
+      <h1 class="list-title">Buzones</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Cuentas de correo desde las que se reciben los XML de intercambio (Gmail, Outlook/Hotmail, Zoho o IMAP genérico).</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" class="btn-flat" (click)="recibirTodos()" [disabled]="recibiendoTodos()">
+        {{ recibiendoTodos() ? 'Recibiendo...' : 'Recibir todos' }}
+      </button>
+      <button type="button" class="btn-flat-primary" (click)="nuevo()">Nuevo buzón</button>
+    </div>
+  </div>
+
+  @if (mostrandoFormulario()) {
+    <div class="list-panel p-4 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ esNuevo() ? 'Nuevo buzón' : 'Editar buzón' }}</h2>
+        <button type="button" class="btn-flat-secondary" (click)="cancelar()">Cerrar</button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label class="form-label">Nombre</label>
+          <input type="text" class="form-input" [(ngModel)]="buzon.nombre" placeholder="Ej: Compras Zoho" />
+        </div>
+        <div>
+          <label class="form-label">Proveedor</label>
+          <select class="form-select" [ngModel]="buzon.proveedor" (ngModelChange)="alCambiarProveedor($event)">
+            @for (p of proveedores(); track p.codigo) {
+              <option [value]="p.codigo">{{ p.nombre }}</option>
+            }
+            @if (proveedores().length === 0) {
+              <option [value]="buzon.proveedor">{{ buzon.proveedor }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Correo del buzón</label>
+          <input type="email" class="form-input" [(ngModel)]="buzon.correo" placeholder="compras@empresa.com" />
+          <p class="form-helper">Se usa para validar que el mensaje recibido esté dirigido a esta cuenta.</p>
+        </div>
+        <div>
+          <label class="form-label">Autenticación</label>
+          <select class="form-select" [(ngModel)]="buzon.autenticacion">
+            @for (a of autenticacionesDisponibles(); track a) {
+              <option [value]="a">{{ etiquetaAutenticacion(a) }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Servidor IMAP</label>
+          <input type="text" class="form-input" [(ngModel)]="buzon.servidorImap" placeholder="imap.gmail.com" />
+        </div>
+        <div>
+          <label class="form-label">Puerto IMAP</label>
+          <input type="number" class="form-input" [(ngModel)]="buzon.puertoImap" placeholder="993" />
+        </div>
+        <div>
+          <label class="form-label">Usuario</label>
+          <input type="text" class="form-input" [(ngModel)]="buzon.usuario" placeholder="Igual al correo si se deja vacío" />
+        </div>
+        <div>
+          <label class="form-label">Carpeta</label>
+          <input type="text" class="form-input" [(ngModel)]="buzon.carpeta" placeholder="INBOX" />
+        </div>
+        <div class="flex items-center gap-2 lg:pt-7">
+          <input id="buzonActivo" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-primary" [(ngModel)]="buzon.activo" />
+          <label for="buzonActivo" class="form-label mb-0">Buzón activo para recepción</label>
+        </div>
+      </div>
+
+      @if (proveedorActual()?.nota) {
+        <p class="text-xs text-gray-500 dark:text-gray-400">{{ proveedorActual()?.nota }}</p>
+      }
+
+      <div class="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4">
+        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Credenciales</h3>
+
+        @if (buzon.autenticacion !== 'OAUTH2') {
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="form-label">Clave o contraseña de aplicación</label>
+              <input type="password" class="form-input" [(ngModel)]="buzon.clave" autocomplete="new-password"
+                     [placeholder]="buzon.claveConfigurada ? 'Configurada. Deje vacío para conservarla' : 'Ingrese la clave'" />
+              <p class="form-helper">
+                @if (buzon.claveConfigurada) {
+                  Hay una clave guardada y cifrada. Si deja este campo vacío se conserva la actual.
+                } @else {
+                  La clave se guarda cifrada y nunca se devuelve al navegador.
+                }
+              </p>
+            </div>
+          </div>
+        } @else {
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="form-label">Cliente OAuth2 (client id)</label>
+              <input type="text" class="form-input" [(ngModel)]="buzon.oauthClienteId" placeholder="Client ID de la aplicación OAuth2" />
+            </div>
+            <div>
+              <label class="form-label">Cliente OAuth2 (client secret)</label>
+              <input type="password" class="form-input" [(ngModel)]="buzon.oauthClienteSecreto" autocomplete="new-password"
+                     [placeholder]="buzon.oauthConfigurado ? 'Configurado. Deje vacío para conservarlo' : 'Client secret'" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="form-label">Refresh token</label>
+              <textarea class="form-textarea font-mono text-xs" rows="3" [(ngModel)]="buzon.oauthRefreshToken"
+                        [placeholder]="buzon.oauthConfigurado ? 'Configurado. Deje vacío para conservarlo' : 'Refresh token OAuth2'"></textarea>
+              <p class="form-helper">
+                @if (buzon.oauthConfigurado) {
+                  Hay un refresh token guardado y cifrado. Déjelo vacío para conservarlo.
+                } @else {
+                  El refresh token se guarda cifrado. Para Gmail/Outlook use el asistente; para Zoho o IMAP genérico péguelo manualmente.
+                }
+              </p>
+            </div>
+          </div>
+
+          @if (puedeOauthAutomatico()) {
+            <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/30 p-4 space-y-3">
+              <div>
+                <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">Asistente OAuth2 {{ proveedorOauth() }}</h4>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  Use el mismo Client ID del formulario. La URI de redirección debe estar registrada en la consola de la aplicación OAuth2.
+                </p>
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+                <div class="sm:col-span-2">
+                  <label class="form-label">URI de redirección</label>
+                  <input type="text" class="form-input" [(ngModel)]="redirectUri" placeholder="https://miapp/intercambio/buzones" />
+                </div>
+                <div>
+                  <button type="button" class="btn-flat-primary w-full" (click)="generarUrl()" [disabled]="generandoUrl()">
+                    {{ generandoUrl() ? 'Generando...' : 'Generar URL de autorización' }}
+                  </button>
+                </div>
+              </div>
+              @if (oauthUrl()) {
+                <div class="space-y-2">
+                  <label class="form-label">1. Abra la URL, autorice el acceso y copie el parámetro code de la redirección</label>
+                  <div class="flex flex-wrap gap-2">
+                    <input type="text" class="form-input flex-1 min-w-60 font-mono text-xs" [value]="oauthUrl()" readonly />
+                    <a class="btn-flat" [href]="oauthUrl()" target="_blank" rel="noopener">Abrir</a>
+                    <button type="button" class="btn-flat" (click)="copiarUrl()">Copiar</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+                  <div class="sm:col-span-2">
+                    <label class="form-label">2. Código de autorización (code)</label>
+                    <input type="text" class="form-input font-mono text-xs" [(ngModel)]="codigoOauth" placeholder="Pegue aquí el código devuelto" />
+                  </div>
+                  <div>
+                    <button type="button" class="btn-flat-primary w-full" (click)="canjearCodigo()" [disabled]="canjeando()">
+                      {{ canjeando() ? 'Canjeando...' : 'Canjear código' }}
+                    </button>
+                  </div>
+                </div>
+                <p class="form-helper">El canje requiere el client secret escrito arriba (aunque ya esté guardado).</p>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-flat-primary" (click)="guardar()" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando...' : 'Guardar buzón' }}
+        </button>
+        <button type="button" class="btn-flat" (click)="cancelar()" [disabled]="guardando()">Cancelar</button>
+      </div>
+    </div>
+  }
+
+  <div class="list-panel">
+    @if (cargando() && buzones().length === 0) {
+      <div class="p-6">
+        <div class="w-full h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      </div>
+    } @else if (buzones().length === 0) {
+      <div class="list-empty">No hay buzones configurados.</div>
+    } @else {
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-gray-50 dark:bg-gray-700/50 text-xs uppercase text-gray-500 dark:text-gray-400">
+            <tr>
+              <th class="px-4 py-3">Buzón</th>
+              <th class="px-4 py-3">Servidor</th>
+              <th class="px-4 py-3">Autenticación</th>
+              <th class="px-4 py-3">Última revisión</th>
+              <th class="px-4 py-3">Estado</th>
+              <th class="px-4 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of buzones(); track item.llaveTabla) {
+              <tr class="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30 align-top">
+                <td class="px-4 py-3">
+                  <div class="font-medium text-gray-900 dark:text-gray-100">{{ item.nombre }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.correo }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.proveedor }} · carpeta {{ item.carpeta || 'INBOX' }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div>{{ item.servidorImap }}:{{ item.puertoImap }}</div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">{{ item.usuario }}</div>
+                </td>
+                <td class="px-4 py-3">
+                  <div>{{ item.autenticacion === 'OAUTH2' ? 'OAuth2' : 'Básica' }}</div>
+                  @if (item.autenticacion === 'OAUTH2') {
+                    <div class="text-xs" [ngClass]="item.oauthConfigurado ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'">
+                      {{ item.oauthConfigurado ? 'Token configurado' : 'Token pendiente' }}
+                    </div>
+                  } @else {
+                    <div class="text-xs" [ngClass]="item.claveConfigurada ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'">
+                      {{ item.claveConfigurada ? 'Clave configurada' : 'Clave pendiente' }}
+                    </div>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <div class="text-xs text-gray-600 dark:text-gray-300">{{ item.ultimaRevision || 'Nunca' }}</div>
+                  @if (item.ultimoUid !== undefined && item.ultimoUid !== null) {
+                    <div class="text-xs text-gray-500 dark:text-gray-400">UID {{ item.ultimoUid }}</div>
+                  }
+                  @if (item.ultimoError) {
+                    <div class="text-xs text-red-600 dark:text-red-400 max-w-xs whitespace-pre-line">{{ item.ultimoError }}</div>
+                  }
+                </td>
+                <td class="px-4 py-3">
+                  <span class="badge" [ngClass]="estadoClase(item.estado)">{{ item.estado === 'A' ? 'Activo' : 'Inactivo' }}</span>
+                  @if (item.activo === false) {
+                    <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">Recepción desactivada</div>
+                  }
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="flex flex-wrap justify-end gap-1">
+                    <button type="button" class="btn-flat-secondary" (click)="editar(item)">Editar</button>
+                    <button type="button" class="btn-flat-secondary" (click)="probar(item)" [disabled]="probandoKey() === item.llaveTabla">
+                      {{ probandoKey() === item.llaveTabla ? 'Probando...' : 'Probar' }}
+                    </button>
+                    <button type="button" class="btn-flat-secondary" (click)="recibir(item)" [disabled]="recibiendoKey() === item.llaveTabla || item.estado !== 'A'">
+                      {{ recibiendoKey() === item.llaveTabla ? 'Recibiendo...' : 'Recibir' }}
+                    </button>
+                    <button type="button" class="btn-flat-secondary" (click)="cambiarEstado(item)">
+                      {{ item.estado === 'A' ? 'Inactivar' : 'Activar' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="list-footer">
+      <span class="text-sm text-gray-500 dark:text-gray-400">Mostrando {{ buzones().length }} registros</span>
+      @if (cargando()) {
+        <div class="w-40 h-1 bg-gray-200 dark:bg-gray-700 rounded overflow-hidden">
+          <div class="h-full bg-primary rounded animate-pulse" style="width: 40%;"></div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
